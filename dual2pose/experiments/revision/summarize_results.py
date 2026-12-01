@@ -45,6 +45,8 @@ def collect(root: Path):
                     rows[(experiment, test_set, method)].append(
                         (None, summary, samples[key] if key in samples else None))
             continue
+        if "reported" not in metrics or len(relative.parts) < 3:
+            continue  # other result types (stream-loss tables, external runners) have their own format
         experiment, variant = relative.parts[0], relative.parts[1]
         reported = metrics["reported"]
         prefix = "selected" if reported == "validation_selected" else "final"
