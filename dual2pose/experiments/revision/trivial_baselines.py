@@ -8,7 +8,8 @@ same per-frame body coordinates used for scoring:
     affine   per-joint least-squares 3x4 map from the input joint position to the
              reference, 12 parameters per joint
 
-Nothing is fitted on validation or test data. With --verify-checkpoint, an existing
+Nothing is fitted on validation or test data. The two non-learned fusion rules of the original comparison (sequence-aligned
+average, quality-weighted average) are scored alongside. With --verify-checkpoint, an existing
 fusion checkpoint is scored through the same metric code, which checks this
 evaluation path against previously reported numbers.
 """
@@ -23,6 +24,7 @@ import torch
 from dual2pose.eval.main_baseline_data import write_json
 from dual2pose.experiments.revision.common import evaluate_function, summarize
 from dual2pose.experiments.revision.run_fusion_variants import load_data
+from dual2pose.models.main_baselines import aligned_average, quality_weighted_fusion
 
 INPUTS = {
     "left": lambda l, r: l,
@@ -78,6 +80,9 @@ def main():
         methods[name] = combine
         methods[f"{name}+offset"] = lambda l, r, c=combine, o=offset: c(l, r) + o
         methods[f"{name}+affine"] = lambda l, r, c=combine, a=affine: apply_affine(c(l, r), a)
+    # Non-learned fusion rules of the original comparison (no fitted parameters).
+    methods["aligned_average"] = aligned_average
+    methods["quality_weighted"] = quality_weighted_fusion
     if args.verify_checkpoint is not None:
         from dual2pose.experiments.run_main_baselines import ReferenceModel
         reference = ReferenceModel(args.verify_checkpoint).to(args.device).eval()

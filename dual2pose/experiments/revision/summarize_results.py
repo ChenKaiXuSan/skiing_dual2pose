@@ -101,9 +101,10 @@ def main():
     table = {key: aggregate(entries) for key, entries in rows.items()}
 
     # Trivial baselines belong next to the learned results of the same data.
-    alias = {"unity_fold0": ["unity_fold0", "unity_fold0_baselines"],
+    alias = {"unity_fold0": ["unity_fold0", "unity_fold0_baselines", "unity_fold0_dlt"],
              "unity_avatar_female": ["unity_avatar_female"], "unity_avatar_male": ["unity_avatar_male"],
-             "ski_native": ["ski_native", "ski_native_baselines"],
+             "ski_native": ["ski_native", "ski_native_baselines", "ski_native_dlt"],
+             "ski_native_val_subject4": ["ski_native_val_subject4"],
              "ski_constructed_reference": ["ski_constructed_reference"]}
     lines, export = ["# Revision control experiments", ""], {}
     for title, members in alias.items():

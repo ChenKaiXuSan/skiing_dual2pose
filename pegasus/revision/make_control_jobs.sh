@@ -98,3 +98,19 @@ job loss_ski 01:00:00 \
   "$LOSS --dataset ski --cache-root \"$SKI_CACHE\" --runs \"$RUN/ski_native\" --output \"$RUN/stream_loss/ski_native\""
 job loss_unity 03:00:00 \
   "$LOSS --dataset unity --cache-root \"$UNITY_CACHE\" --runs \"$RUN/unity_fold0\" --output \"$RUN/stream_loss/unity_fold0\""
+
+# Calibrated DLT, filtered DLT and the DLT-residual MLP over seeds.
+UNITY_GEOMETRY="$DUAL2POSE_RUNTIME/plans/unity_geometry_v2_20261101T062040Z/results/main_baselines/geometry"
+SKI_GEOMETRY="$RUN/geometry_native"   # python -m dual2pose.eval.main_baseline_geometry --dataset ski --cache-root $SKI_CACHE --output $SKI_GEOMETRY --splits train test
+DLT="$PY.run_dlt_variants"
+job dlt 04:00:00 \
+  "$DLT --dataset ski --cache-root \"$SKI_CACHE\" --geometry-root \"$SKI_GEOMETRY\" --output \"$RUN/ski_native_dlt\"" \
+  "$DLT --dataset unity --cache-root \"$UNITY_CACHE\" --geometry-root \"$UNITY_GEOMETRY\" --output \"$RUN/unity_fold0_dlt\""
+
+# Non-learned references again, now including the sequence-aligned and quality-weighted averages.
+job trivial_rules 02:00:00 \
+  "$TRIVIAL --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_fold0\" --verify-checkpoint \"$UNITY_CKPT\"" \
+  "$TRIVIAL --dataset ski --cache-root \"$SKI_OLD_CACHE\" --output \"$RUN/trivial/ski_constructed_reference\" --verify-checkpoint \"$SKI_CKPT\"" \
+  "$TRIVIAL --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/trivial/ski_native\"" \
+  "$TRIVIAL --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_female\"" \
+  "$TRIVIAL --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_male\""
