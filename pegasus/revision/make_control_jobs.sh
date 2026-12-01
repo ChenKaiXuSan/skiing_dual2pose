@@ -114,3 +114,12 @@ job trivial_rules 02:00:00 \
   "$TRIVIAL --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/trivial/ski_native\"" \
   "$TRIVIAL --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_female\"" \
   "$TRIVIAL --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_male\""
+
+# Published-method adaptations on Ski-PTZ-Pose with the native reference, using the recorded
+# commands of the original experiments (same seeds and budgets) on the new cache.
+EXT="$RUN/ski_native_external"
+SKI_DATA="$DUAL2POSE_SKI_ROOT"
+job external_ski 06:00:00 \
+  "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_deciwatch --deciwatch-repo \"\$DECIWATCH_REPO\" --train-cache \"$SKI_CACHE/ski/train\" --test-cache \"$SKI_CACHE/ski/test\" --output-dir \"$EXT/deciwatch\" --device cuda:0 --epochs 70 --seed 4321 || echo STEP_FAILED deciwatch" \
+  "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_stride_external --cache-dir \"$SKI_CACHE/ski/test\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/stride\" --stride-repo \"\$STRIDE_REPO\" --checkpoint \"$DUAL2POSE_REPO/ckpt/external/stride_latest_epoch.bin\" --device cuda:0 --limit 0 --max-seconds 2592000 || echo STEP_FAILED stride" \
+  "(\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_CACHE/ski/train\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/metapose_data/train\" --supervision && \"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_CACHE/ski/test\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/metapose_data/test\" && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable train --train-dir \"$EXT/metapose_data/train\" --output-dir \"$EXT/metapose_train\" --metapose-repo \"\$METAPOSE_REPO\" --require-gpu && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable export --train-run \"$EXT/metapose_train\" --test-dir \"$EXT/metapose_data/test\" --output-dir \"$EXT/metapose_predictions\" && \"\$DUAL2POSE_PYTHON\" -m dual2pose.eval.evaluate_metapose --run-dir \"$EXT/metapose_predictions\" --output-dir \"$EXT/metapose_eval\" --prediction-origin fresh_training) || echo STEP_FAILED metapose"
