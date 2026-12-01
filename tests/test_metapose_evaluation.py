@@ -7,18 +7,61 @@ from dual2pose.eval.pa_mpjpe import PAMetricAccumulator
 from dual2pose.trainer.canonicalize import canonicalize_pose_torch
 
 
+def _random_rotations(rng, shape):
+    q, r = np.linalg.qr(rng.normal(size=(*shape, 3, 3)))
+    q = q * np.sign(np.diagonal(r, axis1=-2, axis2=-1))[..., None, :]
+    q[np.linalg.det(q) < 0, :, 0] *= -1  # proper rotations only
+    return q.astype(np.float32)
+
+
 class MetaPoseEvaluationTest(unittest.TestCase):
-    def test_uses_native_left_transform_before_selection(self):
+    def test_prediction_equal_to_left_input_scores_as_left_stream_in_both_gauges(self):
+        # Random Unity poses put the eyes on either side, so the eye rule reverses about half
+        # of the left bases; the own gauge must copy that handedness frame by frame.
         rng = np.random.default_rng(33)
         for ds,j in [('unity',15),('ski',13)]:
             left = rng.normal(size=(3,30,j,3)).astype(np.float32)
             right = rng.normal(size=(3,30,j,3)).astype(np.float32)
-            pred,avg = canonical_prediction_and_control(left[:,:,-13:],left,right,ds)
             kw = {} if ds == 'unity' else dict(left_hip=4,right_hip=5,neck=12,enforce_face_z_positive=False)
-            lc = canonicalize_pose_torch(torch.tensor(left),**kw, mode="per_frame")[0][:,:,-13:]
+            lc, tl = canonicalize_pose_torch(torch.tensor(left),**kw, mode="per_frame")
             rc = canonicalize_pose_torch(torch.tensor(right),**kw, mode="per_frame")[0][:,:,-13:]
-            torch.testing.assert_close(pred,lc,rtol=1e-6,atol=1e-6)
-            torch.testing.assert_close(avg,(lc+rc)/2,rtol=0,atol=0)
+            if ds == 'unity':
+                reversed_share = float((torch.linalg.det(tl['R']) < 0).float().mean())
+                self.assertTrue(0.2 < reversed_share < 0.8)
+            for gauge in ('own', 'input_left'):
+                pred,avg = canonical_prediction_and_control(left[:,:,-13:],left,right,ds,gauge)
+                torch.testing.assert_close(pred,lc[:,:,-13:],rtol=1e-5,atol=1e-5)
+                torch.testing.assert_close(avg,(lc[:,:,-13:]+rc)/2,rtol=0,atol=0)
+
+    def test_own_gauge_ignores_whole_body_rotation_that_input_left_gauge_counts(self):
+        rng = np.random.default_rng(5)
+        for ds,j in [('unity',15),('ski',13)]:
+            left = rng.normal(size=(2,30,j,3)).astype(np.float32)
+            rot = _random_rotations(rng, (2,30))
+            shift = rng.normal(size=(2,30,1,3)).astype(np.float32)
+            pelvis = left[:,:,-13:][:,:,4:6].mean(axis=2, keepdims=True)
+            moved = (left[:,:,-13:]-pelvis) @ rot + pelvis + shift  # rigid motion about the pelvis
+            reference = canonical_prediction_and_control(left[:,:,-13:],left,left,ds)[0]
+            own = canonical_prediction_and_control(moved,left,left,ds)[0]
+            archived = canonical_prediction_and_control(moved,left,left,ds,gauge='input_left')[0]
+            torch.testing.assert_close(own,reference,rtol=1e-4,atol=1e-4)
+            self.assertGreater(float((archived-reference).norm(dim=-1).mean()), 0.1)
+
+    def test_own_gauge_scores_a_displaced_limb_joint(self):
+        rng = np.random.default_rng(8)
+        for ds,j in [('unity',15),('ski',13)]:
+            left = rng.normal(size=(2,30,j,3)).astype(np.float32)
+            pred = left[:,:,-13:].copy()
+            pred[:,:,10] += np.array([.3, .4, 0], np.float32)  # right hand, not a basis landmark
+            own, avg = canonical_prediction_and_control(pred,left,left,ds)
+            error = (own-avg).norm(dim=-1)
+            torch.testing.assert_close(error[:,:,10], torch.full((2,30),.5), rtol=1e-4, atol=1e-4)
+            self.assertLess(float(error[:,:,[0,1,2,3,4,5,6,7,8,9,11,12]].max()), 1e-4)
+
+    def test_unknown_gauge_is_rejected(self):
+        left = np.random.default_rng(0).normal(size=(1,30,13,3)).astype(np.float32)
+        with self.assertRaises(ValueError):
+            canonical_prediction_and_control(left,left,left,'ski',gauge='target')
 
     def test_complete_saved_prediction_evaluation_keeps_partial_batch(self):
         import json
@@ -53,6 +96,7 @@ class MetaPoseEvaluationTest(unittest.TestCase):
             control_path.write_text(json.dumps(dict(**protocol_metadata(),dataset='ski',
                 cache_manifest_sha256=sha256(cache/'manifest.json'),average_control=control.result())))
             with redirect_stdout(io.StringIO()): result=evaluate(run,control_path)
+            self.assertEqual(result['gauge'],'own')
             self.assertEqual(result['metapose']['sample_count'],5)
             self.assertEqual(result['metapose']['pa_frame_count'],150)
             self.assertEqual(result['metapose']['point_count'],1950)

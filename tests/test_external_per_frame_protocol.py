@@ -28,17 +28,32 @@ def moving_pose(joints=15):
 
 
 @pytest.mark.parametrize('dataset,joints', [('unity', 15), ('ski', 13)])
-def test_native_prediction_uses_each_input_frame_and_keeps_output_translation(dataset, joints):
+def test_archived_input_left_gauge_uses_each_input_frame_and_keeps_output_translation(dataset, joints):
     native, base, rotations, translation = moving_pose(joints)
-    # The output-only shift is expressed in the input's camera frame. It must
-    # remain a 0.5 m error after conversion, including at different B,T frames.
+    # Archived MetaPose scoring: the output-only shift is expressed in the input's camera
+    # frame and remains a 0.5 m error after conversion, including at different B,T frames.
     offset = np.array([.3, .4, 0], np.float32) @ rotations
     prediction = native[..., -13:, :] + offset[..., None, :]
-    mapped, average = canonical_prediction_and_control(prediction, native, native, dataset)
+    mapped, average = canonical_prediction_and_control(prediction, native, native, dataset, gauge='input_left')
     expected = np.broadcast_to(base[-13:] + [.3, .4, 0], mapped.shape)
     np.testing.assert_allclose(mapped, expected, atol=2e-6)
     acc = PAMetricAccumulator(); acc.update(mapped, average)
     assert acc.result()['mpjpe'] == pytest.approx(.5, abs=1e-6)
+    reverse, _ = canonical_prediction_and_control(prediction[::-1].copy(), native[::-1].copy(), native[::-1].copy(), dataset, gauge='input_left')
+    torch.testing.assert_close(reverse.flip(0), mapped)
+    singles = torch.cat([canonical_prediction_and_control(prediction[i:i+1], native[i:i+1], native[i:i+1], dataset, gauge='input_left')[0] for i in range(3)])
+    torch.testing.assert_close(singles, mapped)
+
+
+@pytest.mark.parametrize('dataset,joints', [('unity', 15), ('ski', 13)])
+def test_own_gauge_is_per_frame_and_batch_invariant(dataset, joints):
+    native, base, rotations, translation = moving_pose(joints)
+    # A whole-body shift of the output is removed by its own pelvis, like any other
+    # method scored from native coordinates; the result does not depend on batching.
+    offset = np.array([.3, .4, 0], np.float32) @ rotations
+    prediction = native[..., -13:, :] + offset[..., None, :]
+    mapped, average = canonical_prediction_and_control(prediction, native, native, dataset)
+    np.testing.assert_allclose(mapped, average, atol=3e-6)
     reverse, _ = canonical_prediction_and_control(prediction[::-1].copy(), native[::-1].copy(), native[::-1].copy(), dataset)
     torch.testing.assert_close(reverse.flip(0), mapped)
     singles = torch.cat([canonical_prediction_and_control(prediction[i:i+1], native[i:i+1], native[i:i+1], dataset)[0] for i in range(3)])
