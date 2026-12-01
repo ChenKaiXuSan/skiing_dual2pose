@@ -26,22 +26,17 @@ class PATableTests(unittest.TestCase):
 
     def tearDown(self): self.temp.cleanup()
 
-    def test_approved_local_results_need_no_retired_mlp(self):
+    def test_approved_local_results_match_the_local_method_list(self):
         from dual2pose.eval import evaluate_main_baseline_pa as pa
         from dual2pose.experiments.workflow_external import LOCAL
-        for dataset in ('unity', 'ski'):
-            (self.root / dataset / 'mlp.json').unlink(missing_ok=True)
         records = load_records(self.root)
         self.assertEqual(len(records), 22)
         self.assertEqual(set(DIRECT + GEOMETRY), set(LOCAL))
         self.assertEqual(set(pa.DIRECT + pa.GEOMETRY), set(LOCAL))
-        self.assertNotIn('Cross-view MLP', render_table('unity', records))
 
     def test_cli_manifest_reports_current_method_counts(self):
         from unittest.mock import patch
         from dual2pose.eval.render_main_baseline_tables import main
-        for dataset in ('unity', 'ski'):
-            (self.root / dataset / 'mlp.json').unlink(missing_ok=True)
         paper = self.root / 'rendered'
         with patch('sys.argv', ['render', '--results', str(self.root), '--paper', str(paper)]):
             main()

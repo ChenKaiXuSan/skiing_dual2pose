@@ -1,8 +1,7 @@
 """Repeat the learned pose-only baselines over seeds with the revision metrics and splits.
 
-Methods (dual2pose.models.main_baselines): ``mlp`` (framewise residual MLP over the
-view average), ``tcn`` (temporal convolution fusion) and ``smoothnet`` (SmoothNet on
-the canonical average). The training recipe is the one used for these baselines in
+Methods (dual2pose.models.main_baselines): ``tcn`` (temporal convolution fusion) and
+``smoothnet`` (SmoothNet on the canonical average). The training recipe is the one used for these baselines in
 the original experiments (dual2pose.experiments.run_main_baselines): AdamW, lr 1e-3,
 weight decay 0.01, no scheduler, 100 epochs; L1 position loss plus 0.01 x predicted
 acceleration norm (SmoothNet: plus 0.1 x L1 acceleration error, gradients accumulated
@@ -28,7 +27,7 @@ from dual2pose.experiments.revision.run_fusion_variants import BATCH_SIZE, feed,
 from dual2pose.experiments.run_main_baselines import _save_checkpoint
 from dual2pose.models.main_baselines import build_baseline
 
-METHODS = ("mlp", "tcn", "smoothnet")
+METHODS = ("tcn", "smoothnet")
 INPUT_MODES = {"dual": "dual", "left_only": "left", "right_only": "right"}
 
 

@@ -211,7 +211,7 @@ def main():
     p.add_argument('--root',type=Path,required=True)
     p.add_argument('--dataset',choices=['unity','ski'],required=True)
     p.add_argument('--mode',choices=['reference','heuristics','train'],required=True)
-    p.add_argument('--method',choices=['mlp','tcn','smoothnet'])
+    p.add_argument('--method',choices=['tcn','smoothnet'])
     p.add_argument('--checkpoint',type=Path,help='Explicit retrained per-frame fusion checkpoint for reference mode')
     p.add_argument('--device',default='cuda:1'); p.add_argument('--epochs',type=int,default=100)
     p.add_argument('--seed',type=int,default=42); p.add_argument('--microbatch',type=int)

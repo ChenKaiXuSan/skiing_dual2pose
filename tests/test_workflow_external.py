@@ -26,7 +26,6 @@ def test_dag_covers_fourteen_methods_and_exclusive_timing(tmp_path):
         assert 'geometry_'+dataset in pa['deps']
         assert 'external_collect_'+dataset in pa['deps']
         assert len(pa['validation']['methods']) == 11
-        assert 'mlp' not in pa['validation']['methods']
         assert any('--limit' in cmd and cmd[cmd.index('--limit')+1]=='0' for cmd in jobs['external_stride_'+dataset]['commands'])
     assert len(jobs['external_main_tables']['validation']['methods']) == 14
     for job in jobs.values():

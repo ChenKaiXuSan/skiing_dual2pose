@@ -160,38 +160,6 @@ class _PosePairBaseline(nn.Module):
         )
 
 
-class ResidualCrossViewMLP(_PosePairBaseline):
-    """Framewise full-pose MLP predicting a residual over the view average."""
-
-    def __init__(
-        self,
-        num_joints: int,
-        time_window: int = 30,
-        hidden_size: int = 256,
-        dropout: float = 0.1,
-    ) -> None:
-        super().__init__(num_joints, time_window)
-        input_size = 2 * num_joints * 3
-        output_size = num_joints * 3
-        self.network = nn.Sequential(
-            nn.Linear(input_size, hidden_size),
-            nn.ReLU(inplace=True),
-            nn.Dropout(dropout),
-            nn.Linear(hidden_size, hidden_size),
-            nn.ReLU(inplace=True),
-            nn.Dropout(dropout),
-            nn.Linear(hidden_size, output_size),
-        )
-
-    def forward(self, left: torch.Tensor, right: torch.Tensor) -> torch.Tensor:
-        self._validate(left, right)
-        batch_size, frames = left.shape[:2]
-        features = torch.cat([left.flatten(2), right.flatten(2)], dim=-1)
-        residual = self.network(features.reshape(batch_size * frames, -1))
-        residual = residual.reshape(batch_size, frames, self.num_joints, 3)
-        return (left + right) * 0.5 + residual
-
-
 class TemporalConvolutionFusion(_PosePairBaseline):
     """Full-pose temporal convolution predicting a residual over the average."""
 
@@ -304,7 +272,6 @@ def build_baseline(
 
     normalized_name = name.strip().lower()
     builders: dict[str, type[_PosePairBaseline]] = {
-        "mlp": ResidualCrossViewMLP,
         "tcn": TemporalConvolutionFusion,
         "smoothnet": SmoothNetBaseline,
     }
@@ -316,7 +283,6 @@ def build_baseline(
 
 __all__ = [
     "SKELETON_EDGES",
-    "ResidualCrossViewMLP",
     "TemporalConvolutionFusion",
     "SmoothNetResBlock",
     "SmoothNetBaseline",

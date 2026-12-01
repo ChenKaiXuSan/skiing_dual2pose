@@ -133,7 +133,7 @@ class LearnedBaselineTest(unittest.TestCase):
     """Breaks caught: per-joint processing, wrong layout, or detached predictions."""
 
     def test_all_models_preserve_pose_shape_and_backpropagate_to_both_views(self) -> None:
-        for name in ("mlp", "tcn", "smoothnet"):
+        for name in ("tcn", "smoothnet"):
             with self.subTest(name=name):
                 torch.manual_seed(11)
                 model = build_baseline(name, num_joints=13, time_window=30)
@@ -161,7 +161,7 @@ class LearnedBaselineTest(unittest.TestCase):
     def test_dropout_is_disabled_in_evaluation_mode(self) -> None:
         left = torch.randn((2, 30, 13, 3))
         right = torch.randn((2, 30, 13, 3))
-        for name in ("mlp", "tcn", "smoothnet"):
+        for name in ("tcn", "smoothnet"):
             with self.subTest(name=name):
                 model = build_baseline(name, num_joints=13, time_window=30).eval()
                 first = model(left, right)
@@ -183,7 +183,7 @@ class LearnedBaselineTest(unittest.TestCase):
         self.assertTrue(torch.equal(actual, expected))
 
     def test_models_reject_targets_and_wrong_sequence_shapes(self) -> None:
-        model = build_baseline("mlp", num_joints=13, time_window=30)
+        model = build_baseline("tcn", num_joints=13, time_window=30)
         valid = torch.zeros((1, 30, 13, 3))
         with self.assertRaises(TypeError):
             model(valid, valid, valid)

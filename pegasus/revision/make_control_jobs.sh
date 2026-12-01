@@ -84,12 +84,10 @@ job unity_avatar_male 10:00:00 \
 BASELINE="$PY.run_baseline_variants"
 job base_unity_tcn 10:00:00 \
   "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods tcn --inputs dual left_only right_only --seeds 0 1 2 3 4"
-job base_unity_mlp 10:00:00 \
-  "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods mlp --inputs dual --seeds 0 1 2 3 4"
 job base_unity_smoothnet 10:00:00 \
   "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods smoothnet --inputs dual --seeds 0 1 2 3 4"
 job base_ski 04:00:00 \
-  "$BASELINE --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native_baselines\" --methods mlp tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4"
+  "$BASELINE --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native_baselines\" --methods tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4"
 
 # Complete-stream loss with the validity check and single-view fallback. Submit after the
 # dual/left_only/right_only runs of the same data are finished.
@@ -142,7 +140,7 @@ job ski_al_main 04:00:00 \
   "$LOSS --dataset ski --cache-root \"$SKI_AL_CACHE\" --runs \"$RUN/ski_aligned\" --output \"$RUN/stream_loss/ski_aligned\"" \
   "$FUSION --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_val_subject4\" --ski-val-subject 4 --variants dual left_only right_only --seeds 0 1 2 3 4"
 job ski_al_base 04:00:00 \
-  "$BASELINE --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_baselines\" --methods mlp tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4" \
+  "$BASELINE --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_baselines\" --methods tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4" \
   "$DLT --dataset ski --cache-root \"$SKI_AL_CACHE\" --geometry-root \"$SKI_AL_GEOMETRY\" --output \"$RUN/ski_aligned_dlt\""
 EXTA="$RUN/ski_aligned_external"
 job ski_al_ext 06:00:00 \
@@ -151,14 +149,9 @@ job ski_al_ext 06:00:00 \
   "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_stride_external --cache-dir \"$SKI_AL_CACHE/ski/test\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/stride\" --stride-repo \"\$STRIDE_REPO\" --checkpoint \"$DUAL2POSE_REPO/ckpt/external/stride_latest_epoch.bin\" --device cuda:0 --limit 0 --max-seconds 2592000 || echo STEP_FAILED stride" \
   "(\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_AL_CACHE/ski/train\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/metapose_data/train\" --supervision && \"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_AL_CACHE/ski/test\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/metapose_data/test\" && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable train --train-dir \"$EXTA/metapose_data/train\" --output-dir \"$EXTA/metapose_train\" --metapose-repo \"\$METAPOSE_REPO\" --require-gpu && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable export --train-run \"$EXTA/metapose_train\" --test-dir \"$EXTA/metapose_data/test\" --output-dir \"$EXTA/metapose_predictions\" && \"\$DUAL2POSE_PYTHON\" -m dual2pose.eval.evaluate_metapose --run-dir \"$EXTA/metapose_predictions\" --output-dir \"$EXTA/metapose_eval\" --prediction-origin fresh_training) || echo STEP_FAILED metapose"
 
-# Learned pose-only baselines on the remaining splits, so that every split on which the
-# proposed model is reported also has the framewise MLP and the TCN: single-view MLP on the
-# manuscript split, both baselines on the avatar-disjoint splits and with the held-out
-# validation skier.
+# TCN baseline on the remaining splits, so that every split on which the proposed model is
+# reported also has it: the avatar-disjoint splits and the held-out validation skier.
 job base_extra 06:00:00 \
-  "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods mlp --inputs left_only right_only --seeds 0 1 2 3 4" \
-  "$BASELINE --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_female_baselines\" --methods mlp --inputs dual left_only right_only --seeds 0 1 2" \
-  "$BASELINE --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_male_baselines\" --methods mlp --inputs dual left_only right_only --seeds 0 1 2" \
-  "$BASELINE --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_val_subject4_baselines\" --ski-val-subject 4 --methods mlp tcn --inputs dual --seeds 0 1 2 3 4" \
+  "$BASELINE --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_val_subject4_baselines\" --ski-val-subject 4 --methods tcn --inputs dual --seeds 0 1 2 3 4" \
   "$BASELINE --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_female_baselines\" --methods tcn --inputs dual --seeds 0 1 2" \
   "$BASELINE --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_male_baselines\" --methods tcn --inputs dual --seeds 0 1 2"
