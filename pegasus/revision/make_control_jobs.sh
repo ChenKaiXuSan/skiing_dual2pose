@@ -123,3 +123,30 @@ job external_ski 06:00:00 \
   "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_deciwatch --deciwatch-repo \"\$DECIWATCH_REPO\" --train-cache \"$SKI_CACHE/ski/train\" --test-cache \"$SKI_CACHE/ski/test\" --output-dir \"$EXT/deciwatch\" --device cuda:0 --epochs 70 --seed 4321 || echo STEP_FAILED deciwatch" \
   "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_stride_external --cache-dir \"$SKI_CACHE/ski/test\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/stride\" --stride-repo \"\$STRIDE_REPO\" --checkpoint \"$DUAL2POSE_REPO/ckpt/external/stride_latest_epoch.bin\" --device cuda:0 --limit 0 --max-seconds 2592000 || echo STEP_FAILED stride" \
   "(\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_CACHE/ski/train\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/metapose_data/train\" --supervision && \"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_CACHE/ski/test\" --dataset-root \"$SKI_DATA\" --output-dir \"$EXT/metapose_data/test\" && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable train --train-dir \"$EXT/metapose_data/train\" --output-dir \"$EXT/metapose_train\" --metapose-repo \"\$METAPOSE_REPO\" --require-gpu && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable export --train-run \"$EXT/metapose_train\" --test-dir \"$EXT/metapose_data/test\" --output-dir \"$EXT/metapose_predictions\" && \"\$DUAL2POSE_PYTHON\" -m dual2pose.eval.evaluate_metapose --run-dir \"$EXT/metapose_predictions\" --output-dir \"$EXT/metapose_eval\" --prediction-origin fresh_training) || echo STEP_FAILED metapose"
+
+# ---------------------------------------------------------------------------------------------
+# Ski-PTZ-Pose with detector outputs paired by dataset frame id.
+# The original Ski loaders paired label frame f with the detector file named f, but detector
+# files are numbered by position from 0 while frame ids start at 12-22, so both input streams
+# were 12-22 frames ahead of the reference. See dual2pose/experiments/revision/build_ski_aligned_root.py.
+# Prepared once on the login node (CPU):
+#   python -m dual2pose.experiments.revision.build_ski_aligned_root --source "$DUAL2POSE_SKI_ROOT" --output "$SKI_ALIGNED_ROOT"
+#   DUAL2POSE_SKI_ROOT="$SKI_ALIGNED_ROOT" python -m dual2pose.experiments.revision.export_ski_native_cache --output "$SKI_AL_CACHE"
+#   python -m dual2pose.eval.main_baseline_geometry --dataset ski --cache-root "$SKI_AL_CACHE" --output "$SKI_AL_GEOMETRY" --splits train test --dataset-root "$SKI_ALIGNED_ROOT"
+SKI_ALIGNED_ROOT="$RUN/ski_aligned/Ski-PosePTZ-CameraDataset-png"
+SKI_AL_CACHE="$RUN/cache_aligned"
+SKI_AL_GEOMETRY="$RUN/geometry_aligned"
+job ski_al_main 04:00:00 \
+  "$TRIVIAL --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/trivial/ski_aligned\"" \
+  "$FUSION --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned\" --variants dual left_only right_only dual_fixed_gate dual_no_residual --seeds 0 1 2 3 4" \
+  "$LOSS --dataset ski --cache-root \"$SKI_AL_CACHE\" --runs \"$RUN/ski_aligned\" --output \"$RUN/stream_loss/ski_aligned\"" \
+  "$FUSION --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_val_subject4\" --ski-val-subject 4 --variants dual left_only right_only --seeds 0 1 2 3 4"
+job ski_al_base 04:00:00 \
+  "$BASELINE --dataset ski --cache-root \"$SKI_AL_CACHE\" --output \"$RUN/ski_aligned_baselines\" --methods mlp tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4" \
+  "$DLT --dataset ski --cache-root \"$SKI_AL_CACHE\" --geometry-root \"$SKI_AL_GEOMETRY\" --output \"$RUN/ski_aligned_dlt\""
+EXTA="$RUN/ski_aligned_external"
+job ski_al_ext 06:00:00 \
+  "export DUAL2POSE_SKI_ROOT=\"$SKI_ALIGNED_ROOT\"" \
+  "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_deciwatch --deciwatch-repo \"\$DECIWATCH_REPO\" --train-cache \"$SKI_AL_CACHE/ski/train\" --test-cache \"$SKI_AL_CACHE/ski/test\" --output-dir \"$EXTA/deciwatch\" --device cuda:0 --epochs 70 --seed 4321 || echo STEP_FAILED deciwatch" \
+  "\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.run_stride_external --cache-dir \"$SKI_AL_CACHE/ski/test\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/stride\" --stride-repo \"\$STRIDE_REPO\" --checkpoint \"$DUAL2POSE_REPO/ckpt/external/stride_latest_epoch.bin\" --device cuda:0 --limit 0 --max-seconds 2592000 || echo STEP_FAILED stride" \
+  "(\"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_AL_CACHE/ski/train\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/metapose_data/train\" --supervision && \"\$DUAL2POSE_PYTHON\" -m dual2pose.experiments.prepare_metapose --cache-dir \"$SKI_AL_CACHE/ski/test\" --dataset-root \"$SKI_ALIGNED_ROOT\" --output-dir \"$EXTA/metapose_data/test\" && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable train --train-dir \"$EXTA/metapose_data/train\" --output-dir \"$EXTA/metapose_train\" --metapose-repo \"\$METAPOSE_REPO\" --require-gpu && \"\$DUAL2POSE_TF_PYTHON\" -m dual2pose.experiments.run_metapose_stable export --train-run \"$EXTA/metapose_train\" --test-dir \"$EXTA/metapose_data/test\" --output-dir \"$EXTA/metapose_predictions\" && \"\$DUAL2POSE_PYTHON\" -m dual2pose.eval.evaluate_metapose --run-dir \"$EXTA/metapose_predictions\" --output-dir \"$EXTA/metapose_eval\" --prediction-origin fresh_training) || echo STEP_FAILED metapose"

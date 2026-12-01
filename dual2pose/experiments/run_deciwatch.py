@@ -145,7 +145,9 @@ class WindowDataset(Dataset):
 def _canonical_average(cache, output, include_target):
     cache,output=Path(cache),Path(output)
     m=json.loads((cache/'manifest.json').read_text()); ds=m['dataset']; split=m['split']; n=m['sample_count']
-    if ds not in EXPECTED or split not in EXPECTED[ds] or n != EXPECTED[ds][split]: raise ValueError('Unexpected split count')
+    # 150 Ski training entries: cache built with frame-aligned detector outputs (all 150 pairs usable).
+    aligned_ski_train = ds == 'ski' and split == 'train' and n == 150
+    if ds not in EXPECTED or split not in EXPECTED[ds] or (n != EXPECTED[ds][split] and not aligned_ski_train): raise ValueError('Unexpected split count')
     if m['representation']!='raw_pre_batch_canonicalization' or m['time_window']!=30: raise ValueError('Unexpected cache protocol')
     for name in ('left.npy','right.npy','frames.npy','samples.jsonl'):
         if sha256(cache/name)!=m['files'][name]: raise ValueError(f'cache checksum mismatch: {name}')

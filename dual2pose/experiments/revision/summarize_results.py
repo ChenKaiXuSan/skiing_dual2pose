@@ -104,6 +104,8 @@ def main():
     alias = {"unity_fold0": ["unity_fold0", "unity_fold0_baselines", "unity_fold0_dlt"],
              "unity_avatar_female": ["unity_avatar_female"], "unity_avatar_male": ["unity_avatar_male"],
              "ski_native": ["ski_native", "ski_native_baselines", "ski_native_dlt"],
+             "ski_aligned": ["ski_aligned", "ski_aligned_baselines", "ski_aligned_dlt"],
+             "ski_aligned_val_subject4": ["ski_aligned_val_subject4"],
              "ski_native_val_subject4": ["ski_native_val_subject4"],
              "ski_constructed_reference": ["ski_constructed_reference"]}
     lines, export = ["# Revision control experiments", ""], {}

@@ -17,9 +17,13 @@ from dual2pose.eval.metapose_inputs import sha256, fit_point_uncertainty, point_
 from dual2pose.eval.metapose_stability import POLICY, geometry_health, training_gate
 
 
+# 145 x 30 frames in the original cache; 150 x 30 once detector outputs are paired by frame id.
+SKI_TRAIN_FRAMES = (4350, 4500)
+
+
 def require_exportable(report):
     if (report.get('status') != 'complete_train_quality_passed' or report.get('pilot') is not False
-            or report.get('frames') != 4350 or report.get('stages') != 3 or report.get('epochs') != 300
+            or report.get('frames') not in SKI_TRAIN_FRAMES or report.get('stages') != 3 or report.get('epochs') != 300
             or len(report.get('quality', [])) != 3 or not all(q['passed'] for q in report['quality'])):
         raise ValueError('Only a complete full-budget quality-passed Ski fit can be exported')
 
@@ -66,7 +70,7 @@ def train(args):
     # load_split verifies role and every input hash before any optimization.
     data = load_split(args.train_dir, 'train')
     if data['manifest']['dataset'] != 'ski': raise ValueError('Stable runner currently validated for Ski only')
-    if not args.pilot and len(data['xyz']) != 4350: raise ValueError('Unexpected full Ski training coverage')
+    if not args.pilot and len(data['xyz']) not in SKI_TRAIN_FRAMES: raise ValueError('Unexpected full Ski training coverage')
     output.mkdir(parents=True)
     started = time.monotonic()
     config = {k:str(v.resolve()) if isinstance(v,Path) else v for k,v in vars(args).items()}
@@ -165,7 +169,8 @@ def verified_fit(path):
             or config['seed']!=42 or config['batch_size']!=128 or config['policy']!=POLICY
             or not config['identity_stage_initialization'] or report['test_data_opened'] is not False):
         raise ValueError('Training config is incompatible with the declared protocol')
-    if not np.array_equal(np.load(path/'training_frame_indices.npy'),np.arange(4350)):
+    covered=np.load(path/'training_frame_indices.npy')
+    if len(covered) not in SKI_TRAIN_FRAMES or not np.array_equal(covered,np.arange(len(covered))):
         raise ValueError('Training did not cover the complete fixed split')
     saved_code={Path(p).name:v for p,v in config['code_sha256'].items()}
     for p in (Path(__file__),Path(__file__).with_name('run_metapose.py'),
@@ -180,7 +185,7 @@ def verified_fit(path):
     for stage in range(1,4):
         rows=[r for r in history if r['stage']==stage]
         gate=rows[-1]['quality']; geometry=gate['geometry']
-        if geometry['policy']!=POLICY or geometry['frames']!=4350:
+        if geometry['policy']!=POLICY or geometry['frames'] not in SKI_TRAIN_FRAMES:
             raise ValueError('Wrong health-check policy or coverage')
         geometry=dict(geometry,passed=geometry['bad_frame_fraction']<=POLICY['max_bad_frame_fraction']
                       and geometry['camera_scale_median']>=POLICY['min_median_camera_scale'])
