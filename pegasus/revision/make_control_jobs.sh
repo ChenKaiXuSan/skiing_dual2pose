@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Generate (and with --submit, submit) the NQSV jobs of the journal-revision control experiments.
+#
+#   bash pegasus/revision/make_control_jobs.sh            # write job scripts only
+#   bash pegasus/revision/make_control_jobs.sh --submit   # write and qsub them
+#   bash pegasus/revision/make_control_jobs.sh --submit quick unity_dual   # selected jobs only
+#
+# Every run directory is skipped when its metrics.json exists, so a job that hits
+# its time limit can simply be resubmitted. Outputs go to a new directory under
+# runtime/runs; nothing from earlier experiments is overwritten.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../runtime/env.sh"
+RUN="${REVISION_RUN_DIR:-$DUAL2POSE_RUNTIME/runs/revision_20261201}"
+UNITY_CACHE="$DUAL2POSE_REPO/logs/ivc_mmsports_extension/main_baselines/20260906/cache"
+SKI_OLD_CACHE="$UNITY_CACHE"                       # original Ski cache: median-constructed reference
+SKI_CACHE="$RUN/cache_native"                      # Ski cache with the dataset's native annotations
+UNITY_CKPT="$DUAL2POSE_RUNTIME/plans/recovery_20261031_v2/main/unity/checkpoints/66-0.0287-0.0639.ckpt"
+SKI_CKPT="$DUAL2POSE_RUNTIME/plans/full_chain_20261030_final_v2/main/ski/checkpoints/last.ckpt"
+PY='"$DUAL2POSE_PYTHON" -m dual2pose.experiments.revision'
+mkdir -p "$RUN/pbs" "$RUN/logs"
+
+SUBMIT=0; SELECTED=()
+for arg in "$@"; do if [ "$arg" = "--submit" ]; then SUBMIT=1; else SELECTED+=("$arg"); fi; done
+
+job() {  # job <name> <hh:mm:ss> <command lines...>
+  local name="$1" limit="$2"; shift 2
+  local file="$RUN/pbs/$name.pbs"
+  {
+    echo '#!/usr/bin/env bash'
+    echo '#PBS -A HP260146'
+    echo '#PBS -q gen_S'
+    echo "#PBS -l elapstim_req=$limit"
+    echo "#PBS -N rev_$name"
+    echo 'set -euo pipefail'
+    echo "source \"$DUAL2POSE_REPO/pegasus/runtime/env.sh\""
+    echo "cd \"$DUAL2POSE_REPO\""
+    echo 'nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true'
+    echo "git -C \"$DUAL2POSE_REPO\" rev-parse HEAD"
+    for line in "$@"; do echo "$line"; done
+    echo 'echo JOB_COMPLETE'
+  } > "$file"
+  if [ ${#SELECTED[@]} -gt 0 ] && [[ ! " ${SELECTED[*]} " =~ " $name " ]]; then return; fi
+  if [ "$SUBMIT" = 1 ]; then
+    qsub -o "$RUN/logs/$name.%s.out" -e "$RUN/logs/$name.%s.err" "$file" | tee -a "$RUN/logs/submissions.txt"
+  else
+    echo "wrote $file"
+  fi
+}
+
+FUSION="$PY.run_fusion_variants"
+TRIVIAL="$PY.trivial_baselines"
+
+# Quick job: evaluation-path check against the submitted checkpoints, trivial baselines on
+# every split, and all Ski-PTZ-Pose fusion variants (small data).
+job quick 04:00:00 \
+  "$TRIVIAL --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_fold0\" --verify-checkpoint \"$UNITY_CKPT\"" \
+  "$TRIVIAL --dataset ski --cache-root \"$SKI_OLD_CACHE\" --output \"$RUN/trivial/ski_constructed_reference\" --verify-checkpoint \"$SKI_CKPT\"" \
+  "$TRIVIAL --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/trivial/ski_native\"" \
+  "$TRIVIAL --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_female\"" \
+  "$TRIVIAL --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/trivial/unity_avatar_male\"" \
+  "$FUSION --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native\" --variants dual left_only right_only dual_fixed_gate dual_no_residual --seeds 0 1 2 3 4" \
+  "$FUSION --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native_val_subject4\" --ski-val-subject 4 --variants dual left_only right_only --seeds 0 1 2 3 4" \
+  "$FUSION --dataset ski --cache-root \"$SKI_OLD_CACHE\" --output \"$RUN/ski_constructed_reference\" --variants dual left_only right_only --seeds 0 1 2 3 4"
+
+# Unity, manuscript split (fold 0), five seeds per variant.
+job unity_dual 10:00:00 \
+  "$FUSION --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0\" --variants dual --seeds 0 1 2 3 4"
+job unity_left 10:00:00 \
+  "$FUSION --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0\" --variants left_only --seeds 0 1 2 3 4"
+job unity_right 10:00:00 \
+  "$FUSION --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0\" --variants right_only --seeds 0 1 2 3 4"
+job unity_fixed_gate 10:00:00 \
+  "$FUSION --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0\" --variants dual_fixed_gate --seeds 0 1 2 3 4"
+job unity_no_residual 10:00:00 \
+  "$FUSION --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0\" --variants dual_no_residual --seeds 0 1 2 3 4"
+
+# Unity, avatar-disjoint splits, three seeds per variant.
+job unity_avatar_female 10:00:00 \
+  "$FUSION --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_female\" --variants dual left_only right_only --seeds 0 1 2"
+job unity_avatar_male 10:00:00 \
+  "$FUSION --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_male\" --variants dual left_only right_only --seeds 0 1 2"
