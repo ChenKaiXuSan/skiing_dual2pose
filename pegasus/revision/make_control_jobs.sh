@@ -90,3 +90,11 @@ job base_unity_smoothnet 10:00:00 \
   "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods smoothnet --inputs dual --seeds 0 1 2 3 4"
 job base_ski 04:00:00 \
   "$BASELINE --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native_baselines\" --methods mlp tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4"
+
+# Complete-stream loss with the validity check and single-view fallback. Submit after the
+# dual/left_only/right_only runs of the same data are finished.
+LOSS="$PY.evaluate_stream_loss"
+job loss_ski 01:00:00 \
+  "$LOSS --dataset ski --cache-root \"$SKI_CACHE\" --runs \"$RUN/ski_native\" --output \"$RUN/stream_loss/ski_native\""
+job loss_unity 03:00:00 \
+  "$LOSS --dataset unity --cache-root \"$UNITY_CACHE\" --runs \"$RUN/unity_fold0\" --output \"$RUN/stream_loss/unity_fold0\""
