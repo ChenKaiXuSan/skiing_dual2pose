@@ -26,8 +26,13 @@ METRICS = ("mpjpe", "pa_mpjpe", "bone_scaled_mpjpe", "n_mpjpe", "acceleration_er
 LABELS = {"mpjpe": "MPJPE", "pa_mpjpe": "PA-MPJPE", "bone_scaled_mpjpe": "Bone-scaled",
           "n_mpjpe": "N-MPJPE", "acceleration_error": "Accel."}
 
+# Run directories the authors decided not to report (2026-12-01): the framewise residual
+# MLP baseline and its single-view versions. Their outputs stay on disk and are listed
+# only with --include-unreported.
+UNREPORTED_VARIANTS = ("mlp", "mlp_left_only", "mlp_right_only")
 
-def collect(root: Path):
+
+def collect(root: Path, include_unreported: bool = False):
     """rows[(experiment, test_set, method)] -> list of (seed, summary, per-sample mpjpe or None)."""
     rows = defaultdict(list)
     for path in sorted(root.rglob("metrics.json")):
@@ -35,6 +40,8 @@ def collect(root: Path):
         if metrics.get("status") != "complete":
             continue
         relative = path.parent.relative_to(root)
+        if not include_unreported and len(relative.parts) >= 2 and relative.parts[1] in UNREPORTED_VARIANTS:
+            continue
         samples_path = path.parent / "per_sample_mpjpe_m.npz"
         samples = np.load(samples_path) if samples_path.exists() else {}
         if relative.parts[0] == "trivial":
@@ -98,8 +105,10 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--bootstrap-max-entries", type=int, default=1000,
                         help="bootstrap only test sets with at most this many entries")
+    parser.add_argument("--include-unreported", action="store_true",
+                        help="also list the run directories named in UNREPORTED_VARIANTS")
     args = parser.parse_args()
-    rows = collect(args.root)
+    rows = collect(args.root, args.include_unreported)
     table = {key: aggregate(entries) for key, entries in rows.items()}
 
     # Trivial baselines belong next to the learned results of the same data.
