@@ -79,3 +79,14 @@ job unity_avatar_female 10:00:00 \
   "$FUSION --dataset unity --split avatar:female --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_female\" --variants dual left_only right_only --seeds 0 1 2"
 job unity_avatar_male 10:00:00 \
   "$FUSION --dataset unity --split avatar:male --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_avatar_male\" --variants dual left_only right_only --seeds 0 1 2"
+
+# Learned pose-only baselines over seeds (original baseline recipe; revision metrics and splits).
+BASELINE="$PY.run_baseline_variants"
+job base_unity_tcn 10:00:00 \
+  "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods tcn --inputs dual left_only right_only --seeds 0 1 2 3 4"
+job base_unity_mlp 10:00:00 \
+  "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods mlp --inputs dual --seeds 0 1 2 3 4"
+job base_unity_smoothnet 10:00:00 \
+  "$BASELINE --dataset unity --split fold0 --cache-root \"$UNITY_CACHE\" --output \"$RUN/unity_fold0_baselines\" --methods smoothnet --inputs dual --seeds 0 1 2 3 4"
+job base_ski 04:00:00 \
+  "$BASELINE --dataset ski --cache-root \"$SKI_CACHE\" --output \"$RUN/ski_native_baselines\" --methods mlp tcn smoothnet --inputs dual left_only right_only --seeds 0 1 2 3 4"
