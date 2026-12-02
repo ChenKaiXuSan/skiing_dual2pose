@@ -33,6 +33,44 @@ BONES13 = ((12, 0), (0, 2), (2, 11), (12, 1), (1, 3), (3, 10),
            (12, 4), (12, 5), (4, 6), (6, 8), (5, 7), (7, 9))
 
 
+def _comparable(config: dict) -> dict:
+    """Configuration as stored in metrics.json, without the code hashes (they change with any edit)."""
+    return {k: v for k, v in json.loads(json.dumps(config)).items() if k != "source_sha256"}
+
+
+def finished_run(output: Path, config: dict) -> bool:
+    """Whether ``output`` already holds a finished run of ``config``.
+
+    False when there is no metrics.json (nothing there, or an interrupted run that is then
+    restarted from the beginning). True only when metrics.json records status "complete" and
+    the same configuration. Anything else in the place of the requested run, such as a smoke
+    run or a run with another epoch budget, raises instead of being reused.
+    """
+    path = Path(output) / "metrics.json"
+    if not path.exists():
+        return False
+    metrics = json.loads(path.read_text())
+    if metrics.get("status") == "complete" and _comparable(metrics.get("configuration", {})) == _comparable(config):
+        return True
+    raise RuntimeError(f"{output} holds a run with status {metrics.get('status')!r} or other settings than the "
+                       "requested one; move it away or choose another --output")
+
+
+def require_finished_run(run_dir: Path, **expected) -> dict:
+    """metrics.json of a finished, non-smoke run whose configuration has the given values."""
+    path = Path(run_dir) / "metrics.json"
+    if not path.exists():
+        raise RuntimeError(f"Run not finished (no metrics.json): {run_dir}")
+    metrics = json.loads(path.read_text())
+    config = metrics.get("configuration", {})
+    wrong = {k: config.get(k) for k, v in expected.items() if config.get(k) != v}
+    if metrics.get("status") != "complete" or config.get("smoke_steps", 0) or wrong:
+        raise RuntimeError(f"Run is not a finished run of the requested kind: {run_dir} "
+                           f"(status {metrics.get('status')!r}, smoke_steps {config.get('smoke_steps')}, "
+                           f"differing {wrong})")
+    return metrics
+
+
 def read_groups(cache_dir: Path, dataset: str) -> list[str]:
     """One label per cached sample naming its independent source sequence."""
     labels = []

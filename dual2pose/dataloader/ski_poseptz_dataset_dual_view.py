@@ -14,6 +14,7 @@ from torch.utils.data import Dataset
 
 from dual2pose.map_config import filter_h36m_kpts, filter_sam3d_body_kpts
 from dual2pose.path_rewrite import rewrite_data_paths
+from dual2pose.ski_pairing import require_frame_id_naming
 
 
 def load_ski_poseptz_index_mapping(
@@ -214,6 +215,9 @@ class LabeledSkiPosePTZDataset(Dataset):
 
             # Exclude frames with no SAM3D detection
             if self._load_2d_kpt or self._load_3d_kpt:
+                # Detector files are looked up by frame id: refuse position-named directories.
+                require_frame_id_naming(cfg["cam1_sam3d_kpt3d_dir"], cfg["cam1_frames_dir"])
+                require_frame_id_naming(cfg["cam2_sam3d_kpt3d_dir"], cfg["cam2_frames_dir"])
                 none1 = self._read_none_detected(Path(cfg["cam1_sam3d_kpt3d_dir"]))
                 none2 = self._read_none_detected(Path(cfg["cam2_sam3d_kpt3d_dir"]))
                 common_frames = [f for f in common_frames if f not in none1 and f not in none2]

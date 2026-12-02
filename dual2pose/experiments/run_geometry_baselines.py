@@ -42,8 +42,19 @@ from dual2pose.eval.main_baseline_geometry import UNITY_PROJECTION_CONVENTION
 
 EXPECTED = {
     "unity": {"train": (193320, 30, 15, 3), "val": (128880, 30, 15, 3), "test": (64440, 30, 15, 3)},
-    "ski": {"train": (145, 30, 13, 3), "test": (30, 30, 13, 3)},
+    "ski": {"train": (150, 30, 13, 3), "test": (30, 30, 13, 3)},
 }
+
+
+def _expected_shape(dataset: str, split: str, cache_manifest: dict) -> tuple[int, ...]:
+    """Expected array shape; a Ski training cache from before the frame-pairing fix has 145 entries."""
+    from dual2pose.split_counts import accepted_counts
+
+    shape = EXPECTED[dataset][split]
+    count = cache_manifest.get("sample_count")
+    if count != shape[0] and count in accepted_counts(dataset, split):
+        shape = (count, *shape[1:])
+    return shape
 GEOMETRY_DTYPES = {
     "dlt": np.dtype("float32"),
     "robust": np.dtype("float32"),
@@ -129,7 +140,6 @@ def _validate_plain_file(path: Path, expected_sha256: str) -> None:
 
 
 def _load_verified_split(root: Path, dataset: str, split: str) -> SplitInputs:
-    expected_shape = EXPECTED[dataset][split]
     cache_dir = root / "cache" / dataset / split
     geometry_dir = root / "geometry" / dataset / split
     cache_manifest_path = cache_dir / "manifest.json"
@@ -138,6 +148,7 @@ def _load_verified_split(root: Path, dataset: str, split: str) -> SplitInputs:
         raise RuntimeError(f"Incomplete cache/geometry manifests for {dataset}/{split}")
     cache_manifest = json.loads(cache_manifest_path.read_text())
     geometry_manifest = json.loads(geometry_manifest_path.read_text())
+    expected_shape = _expected_shape(dataset, split, cache_manifest)
 
     cache_expected = {
         "dataset": dataset,

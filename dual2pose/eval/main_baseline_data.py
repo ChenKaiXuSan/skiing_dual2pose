@@ -15,11 +15,10 @@ from torch.utils.data import DataLoader
 
 from dual2pose.trainer.canonicalize import canonicalize_pose_torch
 from dual2pose.eval.pose_metrics import EVALUATION_PROTOCOL
+from dual2pose.split_counts import EXPECTED, LEGACY_COUNTS, accepted_counts  # noqa: F401  (EXPECTED is re-exported)
 
 ROOT = Path(__file__).resolve().parents[2]
 _NP_LOAD = np.load
-EXPECTED = {"unity": {"train": 193320, "val": 128880, "test": 64440},
-            "ski": {"train": 145, "test": 30}}
 
 
 def sha256(path):
@@ -127,7 +126,7 @@ def export_cache(dataset, splits, output, workers=8):
         if any(dest.glob("*.npy")):
             raise RuntimeError(f"Incomplete cache exists: {dest}; use a new output directory")
         count, joints = len(source), (15 if dataset == "unity" else 13)
-        if count != EXPECTED[dataset][split]:
+        if count not in accepted_counts(dataset, split):
             raise RuntimeError(f"Unexpected {dataset}/{split} count: {count}")
         arrays = {name: np.lib.format.open_memmap(dest / f"{name}.npy", mode="w+",
                   dtype=np.float32, shape=(count, 30, joints, 3))

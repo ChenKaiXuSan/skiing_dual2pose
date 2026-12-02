@@ -340,7 +340,7 @@ def run(args):
         print(json.dumps(report,indent=2),flush=True)
         if args.evaluation_python:
             command = [str(args.evaluation_python),'-m','dual2pose.eval.evaluate_metapose',
-                       '--run-dir',str(output)]
+                       '--run-dir',str(output),'--gauge','input_left']
             if args.control_metrics:
                 command += ['--control-metrics',str(args.control_metrics)]
             subprocess.run(command,check=True)

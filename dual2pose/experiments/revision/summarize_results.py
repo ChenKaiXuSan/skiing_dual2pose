@@ -23,6 +23,9 @@ from pathlib import Path
 import numpy as np
 
 METRICS = ("mpjpe", "pa_mpjpe", "bone_scaled_mpjpe", "n_mpjpe", "acceleration_error")
+# Ski-PTZ-Pose experiments whose caches pair every label with the estimate of an image 12-22
+# frames later (before detector outputs were paired by dataset frame id).
+BEFORE_PAIRING_FIX = {"ski_native", "ski_native_val_subject4", "ski_constructed_reference"}
 LABELS = {"mpjpe": "MPJPE", "pa_mpjpe": "PA-MPJPE", "bone_scaled_mpjpe": "Bone-scaled",
           "n_mpjpe": "N-MPJPE", "acceleration_error": "Accel."}
 
@@ -117,7 +120,9 @@ def main():
             selected = sorted((k for k in keys if k[1] == test_set), key=lambda k: table[k]["mpjpe"]["mean"])
             if not selected:
                 continue
-            lines += [f"## {title} / {test_set}", "",
+            marker = (" (before the frame-pairing fix: inputs 12-22 frames ahead of the reference)"
+                      if title in BEFORE_PAIRING_FIX else "")
+            lines += [f"## {title} / {test_set}{marker}", "",
                       "| Method | Runs | " + " | ".join(LABELS[m] for m in METRICS) + " |",
                       "|---|---|" + "---|" * len(METRICS)]
             for key in selected:

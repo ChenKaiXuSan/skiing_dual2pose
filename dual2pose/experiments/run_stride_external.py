@@ -24,6 +24,7 @@ from dual2pose.eval.main_baseline_geometry import _load_index, _match_source_sam
 from dual2pose.eval.stride_external import COMMON, canonical_average17, load_official_stride
 from dual2pose.eval.external_protocol import protocol_metadata
 from dual2pose.map_config import filter_sam3d_body_kpts
+from dual2pose.ski_pairing import require_frame_id_naming
 from dual2pose.trainer.canonicalize import canonicalize_pose_torch
 
 
@@ -85,6 +86,7 @@ def prepare_inputs(cache_dir, dataset_root, limit=0, workers=4):
                 d = root/'sam3d_body_results/inference'/sample['person_id']/sample['action_id']/'frames'/sample[f'cam{view}_id']
             else:
                 d = _resolve_dataset_path(source[f'cam{view}_sam3d_kpt3d_dir'],root)
+                require_frame_id_naming(d)
             name = str(d);pair.append(name)
             needed.setdefault(name,set()).update(map(int,fs))
         directories.append(pair)

@@ -15,10 +15,11 @@ import numpy as np
 from dual2pose.experiments.run_metapose import OfficialMetaPose, SOURCE_COMMIT, load_split, write_json
 from dual2pose.eval.metapose_inputs import sha256, fit_point_uncertainty, point_mixtures, restore_left_gauge
 from dual2pose.eval.metapose_stability import POLICY, geometry_health, training_gate
+from dual2pose.split_counts import accepted_counts
 
 
-# 145 x 30 frames in the original cache; 150 x 30 once detector outputs are paired by frame id.
-SKI_TRAIN_FRAMES = (4350, 4500)
+# 150 x 30 frames once detector outputs are paired by frame id; 145 x 30 in the earlier cache.
+SKI_TRAIN_FRAMES = tuple(30 * count for count in accepted_counts('ski', 'train'))
 
 
 def require_exportable(report):
@@ -172,6 +173,8 @@ def verified_fit(path):
     covered=np.load(path/'training_frame_indices.npy')
     if len(covered) not in SKI_TRAIN_FRAMES or not np.array_equal(covered,np.arange(len(covered))):
         raise ValueError('Training did not cover the complete fixed split')
+    if report['frames'] != len(covered):
+        raise ValueError('Reported frame count disagrees with the training frame indices')
     saved_code={Path(p).name:v for p,v in config['code_sha256'].items()}
     for p in (Path(__file__),Path(__file__).with_name('run_metapose.py'),
               Path(__file__).parents[1]/'eval/metapose_stability.py'):
@@ -185,7 +188,7 @@ def verified_fit(path):
     for stage in range(1,4):
         rows=[r for r in history if r['stage']==stage]
         gate=rows[-1]['quality']; geometry=gate['geometry']
-        if geometry['policy']!=POLICY or geometry['frames'] not in SKI_TRAIN_FRAMES:
+        if geometry['policy']!=POLICY or geometry['frames']!=len(covered):
             raise ValueError('Wrong health-check policy or coverage')
         geometry=dict(geometry,passed=geometry['bad_frame_fraction']<=POLICY['max_bad_frame_fraction']
                       and geometry['camera_scale_median']>=POLICY['min_median_camera_scale'])

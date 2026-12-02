@@ -111,7 +111,7 @@ def build_jobs(ctx):
         if ds=='unity':cmd += ['--val-dir',str(data/ds/'val')]
         add('metapose_'+ds+'_train',[cmd],'metapose_train',priority=100 if ds=='unity' else 90,path=str(out),dataset=ds)
         add('metapose_'+ds+'_score',[[python,'-m','dual2pose.eval.evaluate_metapose',
-            '--run-dir',str(out),'--output-dir',str(out/'evaluation'),'--prediction-origin','fresh_training']],'metapose_score',
+            '--run-dir',str(out),'--output-dir',str(out/'evaluation'),'--prediction-origin','fresh_training','--gauge','input_left']],'metapose_score',
             deps=['metapose_'+ds+'_train'],resource='cpu',path=str(out/'evaluation'),dataset=ds)
     for original in read(old/'manifest.json')['jobs']:
         if not original['id'].startswith(('eval_mask_','eval_offset_')):continue

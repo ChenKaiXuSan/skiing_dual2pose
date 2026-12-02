@@ -26,7 +26,7 @@ import torch
 from dual2pose.eval.main_baseline_data import batch_slices, load_cache, write_json
 from dual2pose.eval.pose_metrics import EVALUATION_PROTOCOL, common13_point_errors
 from dual2pose.experiments.revision.common import (
-    METRICS, canonicalize_arrays, per_sample_metrics, read_groups, summarize)
+    METRICS, canonicalize_arrays, finished_run, per_sample_metrics, read_groups, summarize)
 from dual2pose.experiments.run_main_baselines import _save_checkpoint
 from dual2pose.models.dlt_residual_baseline import (
     DLTResidualMLP, dlt_residual_loss, ski_predicted_pelvis_relative)
@@ -96,10 +96,6 @@ def main():
     batch = BATCH_SIZE[dataset]
     for seed in args.seeds:
         output = args.output / "dlt_mlp" / f"seed{seed}"
-        if (output / "metrics.json").exists():
-            print(f"skip finished {output}", flush=True)
-            continue
-        output.mkdir(parents=True, exist_ok=True)
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
@@ -111,7 +107,12 @@ def main():
                       train_samples=len(train["target"]), canonical_mode="per_frame",
                       evaluation_protocol=dict(EVALUATION_PROTOCOL), geometry_root=str(args.geometry_root),
                       parameters=sum(p.numel() for p in model.parameters()))
+        if finished_run(output, config):
+            print(f"skip finished {output}", flush=True)
+            continue
+        output.mkdir(parents=True, exist_ok=True)
         write_json(output / "config.json", config)
+        (output / "history.jsonl").write_text("")  # a restarted run begins a new history
         started, best, best_epoch = time.monotonic(), float("inf"), -1
 
         def predict(data, chunk):

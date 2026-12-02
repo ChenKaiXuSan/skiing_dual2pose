@@ -34,8 +34,16 @@ INPUTS = {
 
 
 @torch.no_grad()
-def fit_corrections(source, target, chunk=8192):
-    """Per-joint offset (J,3) and affine map (J,4,3) by accumulated normal equations in float64."""
+def fit_corrections(source, target, chunk=8192, rtol=1e-10):
+    """Per-joint offset (J,3) and affine map (J,4,3) by accumulated normal equations in float64.
+
+    In per-frame body coordinates some input coordinates are zero up to float rounding (both
+    hips have y = z = 0 and the neck has z = 0), so the normal equations of those joints are
+    singular. They are solved by the pseudo-inverse, with eigenvalues below ``rtol`` times the
+    largest one treated as zero: the minimum-norm least-squares solution, which is the ordinary
+    fit for the informative coordinates and ignores the degenerate ones instead of fitting
+    coefficients to rounding noise.
+    """
     joints = source.shape[-2]
     device = source.device
     xtx = torch.zeros(joints, 4, 4, dtype=torch.float64, device=device)
@@ -51,7 +59,7 @@ def fit_corrections(source, target, chunk=8192):
         diff += (y - x).sum(dim=0)
         count += len(x)
     offset = (diff / count).float()
-    affine = torch.linalg.solve(xtx, xty).float()
+    affine = (torch.linalg.pinv(xtx, rtol=rtol, hermitian=True) @ xty).float()
     return offset, affine
 
 
@@ -101,7 +109,8 @@ def main():
     np.savez_compressed(args.output / "per_sample_mpjpe_m.npz", **samples)
     write_json(args.output / "test_groups.json", test_groups)
     write_json(args.output / "metrics.json", dict(
-        status="complete", dataset=args.dataset, fit="training split only; per-joint offset and affine",
+        status="complete", dataset=args.dataset,
+        fit="training split only; per-joint offset and affine (minimum-norm least squares)",
         verify_checkpoint=str(args.verify_checkpoint) if args.verify_checkpoint else None,
         train_samples=len(train[0]), data=record, results=results))
 

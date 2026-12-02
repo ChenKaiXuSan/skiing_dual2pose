@@ -22,7 +22,7 @@ import torch
 
 from dual2pose.eval.main_baseline_data import ROOT, batch_slices, sha256, write_json
 from dual2pose.eval.pose_metrics import EVALUATION_PROTOCOL, common13_point_errors
-from dual2pose.experiments.revision.common import evaluate_function, summarize
+from dual2pose.experiments.revision.common import evaluate_function, finished_run, summarize
 from dual2pose.experiments.revision.run_fusion_variants import BATCH_SIZE, feed, load_data
 from dual2pose.experiments.run_main_baselines import _save_checkpoint
 from dual2pose.models.main_baselines import build_baseline
@@ -68,10 +68,6 @@ def run(args, method, input_name, seed, data):
     mode = INPUT_MODES[input_name]
     label = method if input_name == "dual" else f"{method}_{input_name}"
     output = args.output / label / f"seed{seed}"
-    if (output / "metrics.json").exists():
-        print(f"skip finished {output}", flush=True)
-        return
-    output.mkdir(parents=True, exist_ok=True)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -87,10 +83,15 @@ def run(args, method, input_name, seed, data):
         train_samples=len(train[0]), canonical_mode="per_frame", evaluation_protocol=dict(EVALUATION_PROTOCOL),
         dtype="float32; TF32 disabled", data=record, parameters=sum(p.numel() for p in model.parameters()),
         source_sha256={str(p.relative_to(ROOT)): sha256(p) for p in (
-            Path(__file__), ROOT / "dual2pose/models/main_baselines.py",
+            Path(__file__).resolve(), ROOT / "dual2pose/models/main_baselines.py",
             ROOT / "dual2pose/experiments/revision/common.py")},
     )
+    if finished_run(output, config):
+        print(f"skip finished {output}", flush=True)
+        return
+    output.mkdir(parents=True, exist_ok=True)
     write_json(output / "config.json", config)
+    (output / "history.jsonl").write_text("")  # a restarted run begins a new history
     started, best, best_epoch = time.monotonic(), float("inf"), -1
     for epoch in range(args.epochs):
         model.train()

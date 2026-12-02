@@ -21,7 +21,7 @@ def main():
         site=Path(tf).parent.parent/'lib/python3.11/site-packages'
         env['LD_LIBRARY_PATH']=':'.join([str(x) for x in sorted((site/'nvidia').glob('*/lib'))]+[env.get('LD_LIBRARY_PATH','')]);env['XLA_FLAGS']='--xla_gpu_cuda_data_dir='+str(site/'nvidia/cuda_nvcc')
         source=repo/'logs/per_frame_common13_v1/metapose_stable_20261029T052359Z/predictions'
-        commands=[[tf,str(repo/'pegasus/runtime/metapose_smoke.py'),str(out/'train_check')],[py,'-m','dual2pose.eval.evaluate_metapose','--run-dir',str(source),'--output-dir',str(out/'archived_score'),'--prediction-origin','archived']]
+        commands=[[tf,str(repo/'pegasus/runtime/metapose_smoke.py'),str(out/'train_check')],[py,'-m','dual2pose.eval.evaluate_metapose','--run-dir',str(source),'--output-dir',str(out/'archived_score'),'--prediction-origin','archived','--gauge','input_left']]
     state=dict(method=a.method,status='running',publication_eligible=False,started=time.time(),steps=[])
     def save():
         temp=out/'status.tmp';temp.write_text(json.dumps(state,indent=2));temp.replace(out/'status.json')

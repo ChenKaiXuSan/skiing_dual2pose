@@ -19,6 +19,7 @@ from dual2pose.eval.main_baseline_geometry import (
     _load_index, _match_source_samples, _resolve_dataset_path,
 )
 from dual2pose.map_config import filter_sam3d_body_kpts
+from dual2pose.ski_pairing import require_frame_id_naming
 from dual2pose.trainer.canonicalize import canonicalize_pose_torch
 
 
@@ -113,6 +114,8 @@ def load_estimated_2d(probe: PoseProbe, dataset_root: Path) -> tuple[np.ndarray,
         views = []
         for key in keys:
             directory = _resolve_dataset_path(str(source[key]), Path(dataset_root))
+            if dataset != 'unity':
+                require_frame_id_naming(directory)
             # Parse names rather than assume a particular zero-padding width.
             paths = list(directory.glob('kpt2d_*.npy' if dataset == 'unity' else '*_sam3d_body.npz'))
             by_frame = {}

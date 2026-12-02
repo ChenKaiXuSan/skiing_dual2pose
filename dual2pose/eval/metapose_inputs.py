@@ -132,6 +132,9 @@ class NativeInputs:
     def directory(self, archived):
         from dual2pose.eval.main_baseline_geometry import _resolve_dataset_path
         root = _resolve_dataset_path(archived, self.root)
+        if self.dataset != 'unity':
+            from dual2pose.ski_pairing import require_frame_id_naming
+            require_frame_id_naming(root)
         paths = root.glob('kpt2d_*.npy' if self.dataset == 'unity' else '*_sam3d_body.npz')
         found = {}
         for p in paths:

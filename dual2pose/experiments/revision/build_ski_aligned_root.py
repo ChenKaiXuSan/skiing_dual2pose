@@ -14,7 +14,9 @@ Fix. This script creates ``<output>`` with
                                              symlinks to the original position-named files
     .../none_detected_frames.txt             the same list translated to frame ids
 Setting DUAL2POSE_SKI_ROOT to ``<output>`` makes every existing loader read correctly
-paired detector outputs; no original file is modified.
+paired detector outputs; no original file is modified. The root is built as
+``<output>.partial`` and renamed to ``<output>`` only after the check below has passed; after
+a failed check the partial root keeps an alignment_report.json with the reason.
 
 The mapping position -> frame id is the sorted list of image ids of that camera. It is
 checked against the 2D annotations: the mean distance between detected and annotated 2D
@@ -104,8 +106,18 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, required=True, help="original Ski-PosePTZ dataset root")
     parser.add_argument("--output", type=Path, required=True, help="new aligned root (must not exist)")
     args = parser.parse_args()
-    report = build(args.source.resolve(), args.output)
-    report["check_2d"] = check(args.output)
-    (args.output / "alignment_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    if args.output.exists():
+        raise FileExistsError(args.output)
+    # Build and check under a temporary name; only a root that passed the check gets the final name.
+    partial = args.output.with_name(args.output.name + ".partial")
+    report = build(args.source.resolve(), partial)
+    try:
+        report["check_2d"] = check(partial)
+    except RuntimeError as error:
+        report["check_2d_failed"] = str(error)
+        (partial / "alignment_report.json").write_text(json.dumps(report, indent=2) + "\n")
+        raise
+    (partial / "alignment_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    partial.rename(args.output)
     for name, value in report["check_2d"].items():
         print(f"{name}: best shift {value['best_shift']}, {value['px_at_zero_shift']:.1f} px at zero shift")

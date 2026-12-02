@@ -19,7 +19,8 @@ Methods:
                    refiner when the left stream supplies the first frame, otherwise the
                    right one). No model is retrained.
 
-For each seed the dual, left_only and right_only checkpoints of run_fusion_variants are used.
+For each seed the dual, left_only and right_only checkpoints of run_fusion_variants are used;
+each of these runs must have finished (metrics.json with status "complete", no smoke steps).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ import torch
 
 from dual2pose.eval.main_baseline_data import load_cache, write_json
 from dual2pose.experiments.revision.common import (
-    CANONICAL_KWARGS, canonicalize_arrays, per_sample_metrics, read_groups, summarize, METRICS)
+    CANONICAL_KWARGS, canonicalize_arrays, per_sample_metrics, read_groups, require_finished_run, summarize, METRICS)
 from dual2pose.models.crossview_fusion import CrossViewCanonicalFusion
 from dual2pose.trainer.canonicalize import canonicalize_pose_torch
 
@@ -103,6 +104,10 @@ def main():
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
+    # Refuse partial or smoke runs: best.pt is rewritten during training.
+    for seed in args.seeds:
+        for variant in ("dual", "left_only", "right_only"):
+            require_finished_run(args.runs / variant / f"seed{seed}", dataset=args.dataset, variant=variant, seed=seed)
     args.output.mkdir(parents=True, exist_ok=True)
     cache = args.cache_root / args.dataset / "test"
     raw, manifest = load_cache(cache, args.device)

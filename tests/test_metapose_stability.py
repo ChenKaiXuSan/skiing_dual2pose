@@ -90,6 +90,12 @@ class SavedFitVerificationTests(unittest.TestCase):
     def write(self,name,value):
         (self.root/name).write_text(self.json.dumps(value))
 
+    def test_coverage_counts_must_agree(self):
+        report=self.json.loads((self.root/'training_report.json').read_text())
+        report['frames']=4500
+        self.write('training_report.json',report)
+        with self.assertRaises(ValueError):self.runner.verified_fit(self.root)
+
     def test_complete_artifacts_pass_and_missing_checkpoint_fails(self):
         self.runner.verified_fit(self.root)
         (self.root/'stage_2.weights.h5').unlink()

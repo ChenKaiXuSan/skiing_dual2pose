@@ -168,10 +168,10 @@ def build_and_run(root,prior,ski,gpu_uuid):
     stable_code='import sys; sys.path.insert(0, '+repr(str(ski/'source'))+'); from dual2pose.experiments.run_metapose_stable import verified_fit; verified_fit('+repr(str(ski/'training'))+'); print("PASS: stable training verified")'
     steps=[('gpu_preflight',[tf,'-u','-m','dual2pose.experiments.resume_metapose',*common,'--output-dir',str(root/'preflight'),'--preflight']),
            ('unity_inference',[tf,'-u','-m','dual2pose.experiments.resume_metapose',*common,'--output-dir',str(root/'unity')]),
-           ('unity_evaluation',[py,'-u','-m','dual2pose.eval.evaluate_metapose','--run-dir',str(root/'unity'),'--output-dir',str(root/'unity/evaluation'),'--prediction-origin','fresh_training']),
+           ('unity_evaluation',[py,'-u','-m','dual2pose.eval.evaluate_metapose','--run-dir',str(root/'unity'),'--output-dir',str(root/'unity/evaluation'),'--prediction-origin','fresh_training','--gauge','input_left']),
            ('gpu_efficiency',[tf,'-u','-m','dual2pose.eval.profile_external_efficiency','--method','metapose','--method-run-dir',str(root/'unity'),'--prepared-data-dir',cfg['test_dir'],'--source-repo',cfg['metapose_repo'],'--output',str(root/'efficiency.json')]),
            ('ski_training_validation',[py,'-u','-c',stable_code]),
-           ('ski_evaluation',[py,'-u','-m','dual2pose.eval.evaluate_metapose','--run-dir',str(ski/'predictions'),'--output-dir',str(root/'ski_evaluation'),'--prediction-origin','fresh_training']),
+           ('ski_evaluation',[py,'-u','-m','dual2pose.eval.evaluate_metapose','--run-dir',str(ski/'predictions'),'--output-dir',str(root/'ski_evaluation'),'--prediction-origin','fresh_training','--gauge','input_left']),
            ('final_coverage',[py,'-u','-m','dual2pose.experiments.run_metapose_completion_recovery','--action','final','--root',str(root)])]
     write(root/'commands.json',steps)
     env=os.environ.copy();env.update(CUDA_VISIBLE_DEVICES=gpu_uuid,PYTHONPATH=str(source),

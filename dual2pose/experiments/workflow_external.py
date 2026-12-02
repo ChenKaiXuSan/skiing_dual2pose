@@ -64,7 +64,7 @@ def current(record):
 def verify_raw_cache(root, datasets=None):
     """Hash raw arrays before reuse; inspect native dimensions and finite coverage."""
     import numpy as np
-    from dual2pose.eval.main_baseline_data import EXPECTED
+    from dual2pose.eval.main_baseline_data import accepted_counts
     datasets = datasets or {'unity':['train', 'val', 'test'], 'ski':['train', 'test']}
     records = {}
     for dataset, splits in datasets.items():
@@ -72,7 +72,7 @@ def verify_raw_cache(root, datasets=None):
             directory = Path(root)/dataset/split; m = read(directory/'manifest.json')
             if (m.get('dataset') != dataset or m.get('split') != split or
                     m.get('representation') != 'raw_pre_batch_canonicalization' or
-                    m.get('time_window') != 30 or m.get('sample_count') != EXPECTED[dataset][split]):
+                    m.get('time_window') != 30 or m.get('sample_count') not in accepted_counts(dataset, split)):
                 raise ValueError(f'Raw cache identity/coverage mismatch: {directory}')
             for name, digest in m['files'].items():
                 if sha(directory/name) != digest:
@@ -151,7 +151,7 @@ def build_jobs(ctx):
             dict(kind='local', path=str(root/'main_baselines_pa/results'/dataset), dataset=dataset, methods=LOCAL, pa=True))
         source = native/f'metapose_{dataset}_full_seed42'
         add('external_metapose_'+dataset, ['external_prepare_cache'],
-            [command('dual2pose.eval.evaluate_metapose', '--run-dir', source, '--output-dir', out/'metapose'/dataset)],
+            [command('dual2pose.eval.evaluate_metapose', '--run-dir', source, '--output-dir', out/'metapose'/dataset, '--gauge', 'input_left')],
             dict(kind='metapose', path=str(out/'metapose'/dataset), dataset=dataset, native=str(source)),
             'cpu', [source/'report.json', source/'metapose_raw_left.npy', source/'s1_raw_left.npy'])
         stride_repo = repo/'.cache/external_baselines/STRIDE'

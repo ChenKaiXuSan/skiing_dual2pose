@@ -117,7 +117,7 @@ def prepare(repo,out,runtime):
     jobs.append(dict(id='metapose_ski_export',family='cluster',resource='gpu',deps=['metapose_ski_train'],env={},commands=[[tf,'-m','dual2pose.experiments.run_metapose_stable','export','--train-run',str(ski_fit),'--test-dir',str(data/'ski/test'),'--output-dir',str(ski_pred)]],validation={'kind':'stable_export','path':str(ski_pred)}))
     for ds,native,dep in [('unity',root/'metapose/unity','metapose_unity_train'),('ski',ski_pred,'metapose_ski_export')]:
         j=by['external_metapose_'+ds];j['deps']=[dep];j['validation']['native']=str(native)
-        j['commands']=[[py,'-m','dual2pose.eval.evaluate_metapose','--run-dir',str(native),'--output-dir',str(root/'external/metapose'/ds),'--prediction-origin','fresh_training']]
+        j['commands']=[[py,'-m','dual2pose.eval.evaluate_metapose','--run-dir',str(native),'--output-dir',str(root/'external/metapose'/ds),'--prediction-origin','fresh_training','--gauge','input_left']]
     j=by['external_profile_metapose'];cmd=j['commands'][0];cmd[cmd.index('--method-run-dir')+1]=str(root/'metapose/unity')
     by['external_prepare_metapose_env']['commands']=[[tf,'-m','dual2pose.experiments.workflow_external','--context',str(root/'context.json'),'--action','environment']]
     for key in ('ski_gate','pocket_shift','realworld','gate_figures'):

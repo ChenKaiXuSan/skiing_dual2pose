@@ -370,6 +370,9 @@ def _load_unity_estimated_sequence(directory: str) -> dict[int, np.ndarray]:
 
 @lru_cache(maxsize=None)
 def _load_ski_estimated_sequence(directory: str) -> dict[int, np.ndarray]:
+    from dual2pose.ski_pairing import require_frame_id_naming
+
+    require_frame_id_naming(directory)  # files are returned keyed by the number in their name
     root = Path(directory)
     loaded: dict[int, np.ndarray] = {}
     for path in root.glob("*_sam3d_body.npz"):

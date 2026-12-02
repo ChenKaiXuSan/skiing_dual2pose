@@ -72,7 +72,7 @@ def run(root):
                      '--test-dir',context['test_dir'],'--output-dir',str(pred_dir)]),
                   ('evaluation',[python,'-u','-m','dual2pose.eval.evaluate_metapose',
                      '--run-dir',str(pred_dir),'--output-dir',str(pred_dir/'evaluation'),
-                     '--prediction-origin','fresh_training'])]
+                     '--prediction-origin','fresh_training','--gauge','input_left'])]
         atomic_json(root/'commands.json',commands)
         for step,command in commands:
             entry=dict(step=step,command=command,started_at=now());record['steps'].append(entry)

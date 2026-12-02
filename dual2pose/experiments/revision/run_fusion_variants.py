@@ -39,7 +39,7 @@ import torch
 from dual2pose.eval.main_baseline_data import ROOT, batch_slices, sha256, write_json
 from dual2pose.eval.pose_metrics import EVALUATION_PROTOCOL, common13_point_errors
 from dual2pose.experiments.revision.common import (
-    evaluate_function, load_split, select, summarize, unity_action)
+    evaluate_function, finished_run, load_split, select, summarize, unity_action)
 from dual2pose.experiments.run_gate_ablation import fusion_objective
 from dual2pose.experiments.run_main_baselines import _save_checkpoint
 from dual2pose.models.crossview_fusion import CrossViewCanonicalFusion
@@ -153,10 +153,6 @@ def test_model(model, variant, tests, test_groups):
 def run(args, variant, seed, data):
     train, val, tests, test_groups, record = data
     output = args.output / variant / f"seed{seed}"
-    if (output / "metrics.json").exists():
-        print(f"skip finished {output}", flush=True)
-        return
-    output.mkdir(parents=True, exist_ok=True)
     spec = VARIANTS[variant]
     mode = spec["input_mode"]
     random.seed(seed)
@@ -182,11 +178,16 @@ def run(args, variant, seed, data):
         trainable_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad),
         total_parameters=sum(p.numel() for p in model.parameters()),
         source_sha256={str(p.relative_to(ROOT)): sha256(p) for p in (
-            Path(__file__), ROOT / "dual2pose/models/crossview_fusion.py",
+            Path(__file__).resolve(), ROOT / "dual2pose/models/crossview_fusion.py",
             ROOT / "dual2pose/models/sim3.py", ROOT / "dual2pose/trainer/canonicalize.py",
             ROOT / "dual2pose/experiments/revision/common.py")},
     )
+    if finished_run(output, config):
+        print(f"skip finished {output}", flush=True)
+        return
+    output.mkdir(parents=True, exist_ok=True)
     write_json(output / "config.json", config)
+    (output / "history.jsonl").write_text("")  # a restarted run begins a new history
     started, best, best_epoch = time.monotonic(), float("inf"), -1
     for epoch in range(epochs):
         model.train()
