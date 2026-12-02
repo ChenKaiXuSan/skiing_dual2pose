@@ -1,0 +1,95 @@
+{
+  "description": "Avatar-disjoint Unity split. The 12 action names are sorted; every third one is a test action, two further ones are validation actions and the remaining six are training actions. A model is trained and validated on one avatar and tested on the other. The validation actions of the other avatar are not used.",
+  "pairing": "As in unity_folds.json: the same 180 cameras and 16110 entries per sequence. Entries are ordered by sequence as listed, then by camera pair.",
+  "test_sets": {"unseen_body_unseen_action": "other avatar, test actions", "unseen_body_seen_action": "other avatar, training actions", "seen_body_unseen_action": "training avatar, test actions"},
+  "action_roles": {
+    "Braking": "test",
+    "Braking_Loop": "val",
+    "Fall": "train",
+    "From_Idle_To_Skiing": "test",
+    "From_Losing_To_Idle": "train",
+    "From_Skiing_To_Straight": "train",
+    "From_Winning_To_Idle": "test",
+    "Idle": "val",
+    "Losing": "train",
+    "Skiing": "test",
+    "Skiing_Straight": "train",
+    "Winning": "train"
+  },
+  "splits": {
+    "train_female": {
+      "train": [
+        "female/Anim_Female_Skier_From_Losing_To_Idle",
+        "female/Anim_Female_Skier_Skiing_Straight",
+        "female/Anim_Female_Skier_Fall",
+        "female/Anim_Female_Skier_Losing",
+        "female/Anim_Female_Skier_Winning",
+        "female/Anim_Female_Skier_From_Skiing_To_Straight"
+      ],
+      "val": [
+        "female/Anim_Female_Skier_Idle",
+        "female/Anim_Female_Skier_Braking_Loop"
+      ],
+      "test": {
+        "unseen_body_unseen_action": [
+          "male/Anim_Male_Skier_From_Idle_To_Skiing",
+          "male/Anim_Male_Skier_From_Winning_To_Idle",
+          "male/Anim_Male_Skier_Skiing",
+          "male/Anim_Male_Skier_Braking"
+        ],
+        "unseen_body_seen_action": [
+          "male/Anim_Male_Skier_Fall",
+          "male/Anim_Male_Skier_From_Skiing_To_Straight",
+          "male/Anim_Male_Skier_Losing",
+          "male/Anim_Male_Skier_Skiing_Straight",
+          "male/Anim_Male_Skier_Winning",
+          "male/Anim_Male_Skier_From_Losing_To_Idle"
+        ],
+        "seen_body_unseen_action": [
+          "female/Anim_Female_Skier_From_Idle_To_Skiing",
+          "female/Anim_Female_Skier_From_Winning_To_Idle",
+          "female/Anim_Female_Skier_Braking",
+          "female/Anim_Female_Skier_Skiing"
+        ]
+      },
+      "entries": {"train": 96660, "val": 32220, "unseen_body_unseen_action": 64440, "unseen_body_seen_action": 96660, "seen_body_unseen_action": 64440}
+    },
+    "train_male": {
+      "train": [
+        "male/Anim_Male_Skier_Fall",
+        "male/Anim_Male_Skier_From_Skiing_To_Straight",
+        "male/Anim_Male_Skier_Losing",
+        "male/Anim_Male_Skier_Skiing_Straight",
+        "male/Anim_Male_Skier_Winning",
+        "male/Anim_Male_Skier_From_Losing_To_Idle"
+      ],
+      "val": [
+        "male/Anim_Male_Skier_Idle",
+        "male/Anim_Male_Skier_Braking_Loop"
+      ],
+      "test": {
+        "unseen_body_unseen_action": [
+          "female/Anim_Female_Skier_From_Idle_To_Skiing",
+          "female/Anim_Female_Skier_From_Winning_To_Idle",
+          "female/Anim_Female_Skier_Braking",
+          "female/Anim_Female_Skier_Skiing"
+        ],
+        "unseen_body_seen_action": [
+          "female/Anim_Female_Skier_From_Losing_To_Idle",
+          "female/Anim_Female_Skier_Skiing_Straight",
+          "female/Anim_Female_Skier_Fall",
+          "female/Anim_Female_Skier_Losing",
+          "female/Anim_Female_Skier_Winning",
+          "female/Anim_Female_Skier_From_Skiing_To_Straight"
+        ],
+        "seen_body_unseen_action": [
+          "male/Anim_Male_Skier_From_Idle_To_Skiing",
+          "male/Anim_Male_Skier_From_Winning_To_Idle",
+          "male/Anim_Male_Skier_Skiing",
+          "male/Anim_Male_Skier_Braking"
+        ]
+      },
+      "entries": {"train": 96660, "val": 32220, "unseen_body_unseen_action": 64440, "unseen_body_seen_action": 96660, "seen_body_unseen_action": 64440}
+    }
+  }
+}

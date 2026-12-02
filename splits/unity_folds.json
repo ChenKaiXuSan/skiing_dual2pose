@@ -1,0 +1,132 @@
+{
+  "description": "Unity synthetic skiing dataset: assignment of the 24 avatar-action sequences to the training, validation and test partitions. Fold 0 is the split used for every Unity result of the paper (the main Unity split); index_sha256 is the hash of its index file, as recorded in the cache manifests. Fold 1 is the second fold of the same generator; the paper does not use it.",
+  "pairing": "Every sequence contributes every unordered pair of the 180 cameras, 16110 entries per sequence, in the order of itertools.combinations(cameras, 2). cam1 is the left stream and cam2 the right stream. Entries are ordered by partition, then by sequence as listed, then by camera pair.",
+  "cameras": [
+    "capture_L0_A000", "capture_L0_A010", "capture_L0_A020", "capture_L0_A030", "capture_L0_A040", "capture_L0_A050",
+    "capture_L0_A060", "capture_L0_A070", "capture_L0_A080", "capture_L0_A090", "capture_L0_A100", "capture_L0_A110",
+    "capture_L0_A120", "capture_L0_A130", "capture_L0_A140", "capture_L0_A150", "capture_L0_A160", "capture_L0_A170",
+    "capture_L0_A180", "capture_L0_A190", "capture_L0_A200", "capture_L0_A210", "capture_L0_A220", "capture_L0_A230",
+    "capture_L0_A240", "capture_L0_A250", "capture_L0_A260", "capture_L0_A270", "capture_L0_A280", "capture_L0_A290",
+    "capture_L0_A300", "capture_L0_A310", "capture_L0_A320", "capture_L0_A330", "capture_L0_A340", "capture_L0_A350",
+    "capture_L1_A000", "capture_L1_A010", "capture_L1_A020", "capture_L1_A030", "capture_L1_A040", "capture_L1_A050",
+    "capture_L1_A060", "capture_L1_A070", "capture_L1_A080", "capture_L1_A090", "capture_L1_A100", "capture_L1_A110",
+    "capture_L1_A120", "capture_L1_A130", "capture_L1_A140", "capture_L1_A150", "capture_L1_A160", "capture_L1_A170",
+    "capture_L1_A180", "capture_L1_A190", "capture_L1_A200", "capture_L1_A210", "capture_L1_A220", "capture_L1_A230",
+    "capture_L1_A240", "capture_L1_A250", "capture_L1_A260", "capture_L1_A270", "capture_L1_A280", "capture_L1_A290",
+    "capture_L1_A300", "capture_L1_A310", "capture_L1_A320", "capture_L1_A330", "capture_L1_A340", "capture_L1_A350",
+    "capture_L2_A000", "capture_L2_A010", "capture_L2_A020", "capture_L2_A030", "capture_L2_A040", "capture_L2_A050",
+    "capture_L2_A060", "capture_L2_A070", "capture_L2_A080", "capture_L2_A090", "capture_L2_A100", "capture_L2_A110",
+    "capture_L2_A120", "capture_L2_A130", "capture_L2_A140", "capture_L2_A150", "capture_L2_A160", "capture_L2_A170",
+    "capture_L2_A180", "capture_L2_A190", "capture_L2_A200", "capture_L2_A210", "capture_L2_A220", "capture_L2_A230",
+    "capture_L2_A240", "capture_L2_A250", "capture_L2_A260", "capture_L2_A270", "capture_L2_A280", "capture_L2_A290",
+    "capture_L2_A300", "capture_L2_A310", "capture_L2_A320", "capture_L2_A330", "capture_L2_A340", "capture_L2_A350",
+    "capture_L3_A000", "capture_L3_A010", "capture_L3_A020", "capture_L3_A030", "capture_L3_A040", "capture_L3_A050",
+    "capture_L3_A060", "capture_L3_A070", "capture_L3_A080", "capture_L3_A090", "capture_L3_A100", "capture_L3_A110",
+    "capture_L3_A120", "capture_L3_A130", "capture_L3_A140", "capture_L3_A150", "capture_L3_A160", "capture_L3_A170",
+    "capture_L3_A180", "capture_L3_A190", "capture_L3_A200", "capture_L3_A210", "capture_L3_A220", "capture_L3_A230",
+    "capture_L3_A240", "capture_L3_A250", "capture_L3_A260", "capture_L3_A270", "capture_L3_A280", "capture_L3_A290",
+    "capture_L3_A300", "capture_L3_A310", "capture_L3_A320", "capture_L3_A330", "capture_L3_A340", "capture_L3_A350",
+    "capture_L4_A000", "capture_L4_A010", "capture_L4_A020", "capture_L4_A030", "capture_L4_A040", "capture_L4_A050",
+    "capture_L4_A060", "capture_L4_A070", "capture_L4_A080", "capture_L4_A090", "capture_L4_A100", "capture_L4_A110",
+    "capture_L4_A120", "capture_L4_A130", "capture_L4_A140", "capture_L4_A150", "capture_L4_A160", "capture_L4_A170",
+    "capture_L4_A180", "capture_L4_A190", "capture_L4_A200", "capture_L4_A210", "capture_L4_A220", "capture_L4_A230",
+    "capture_L4_A240", "capture_L4_A250", "capture_L4_A260", "capture_L4_A270", "capture_L4_A280", "capture_L4_A290",
+    "capture_L4_A300", "capture_L4_A310", "capture_L4_A320", "capture_L4_A330", "capture_L4_A340", "capture_L4_A350"
+  ],
+  "frames_note": "Number of frames of each sequence (30 frames per second). Each entry is resampled to 30 frames at positions round(linspace(0, frames - 1, 30)).",
+  "frames": {
+    "female/Anim_Female_Skier_Braking": 33,
+    "female/Anim_Female_Skier_Braking_Loop": 20,
+    "female/Anim_Female_Skier_Fall": 65,
+    "female/Anim_Female_Skier_From_Idle_To_Skiing": 25,
+    "female/Anim_Female_Skier_From_Losing_To_Idle": 20,
+    "female/Anim_Female_Skier_From_Skiing_To_Straight": 22,
+    "female/Anim_Female_Skier_From_Winning_To_Idle": 25,
+    "female/Anim_Female_Skier_Idle": 40,
+    "female/Anim_Female_Skier_Losing": 60,
+    "female/Anim_Female_Skier_Skiing": 40,
+    "female/Anim_Female_Skier_Skiing_Straight": 20,
+    "female/Anim_Female_Skier_Winning": 50,
+    "male/Anim_Male_Skier_Braking": 33,
+    "male/Anim_Male_Skier_Braking_Loop": 20,
+    "male/Anim_Male_Skier_Fall": 65,
+    "male/Anim_Male_Skier_From_Idle_To_Skiing": 25,
+    "male/Anim_Male_Skier_From_Losing_To_Idle": 20,
+    "male/Anim_Male_Skier_From_Skiing_To_Straight": 22,
+    "male/Anim_Male_Skier_From_Winning_To_Idle": 25,
+    "male/Anim_Male_Skier_Idle": 40,
+    "male/Anim_Male_Skier_Losing": 60,
+    "male/Anim_Male_Skier_Skiing": 40,
+    "male/Anim_Male_Skier_Skiing_Straight": 20,
+    "male/Anim_Male_Skier_Winning": 50
+  },
+  "folds": {
+    "0": {
+      "train": [
+        "female/Anim_Female_Skier_From_Idle_To_Skiing",
+        "female/Anim_Female_Skier_From_Losing_To_Idle",
+        "female/Anim_Female_Skier_From_Winning_To_Idle",
+        "female/Anim_Female_Skier_Idle",
+        "female/Anim_Female_Skier_Skiing_Straight",
+        "male/Anim_Male_Skier_Fall",
+        "male/Anim_Male_Skier_From_Idle_To_Skiing",
+        "male/Anim_Male_Skier_From_Skiing_To_Straight",
+        "male/Anim_Male_Skier_Idle",
+        "male/Anim_Male_Skier_Losing",
+        "male/Anim_Male_Skier_Skiing_Straight",
+        "male/Anim_Male_Skier_Winning"
+      ],
+      "val": [
+        "female/Anim_Female_Skier_Braking",
+        "female/Anim_Female_Skier_Braking_Loop",
+        "female/Anim_Female_Skier_Fall",
+        "female/Anim_Female_Skier_Losing",
+        "female/Anim_Female_Skier_Skiing",
+        "female/Anim_Female_Skier_Winning",
+        "male/Anim_Male_Skier_From_Winning_To_Idle",
+        "male/Anim_Male_Skier_Skiing"
+      ],
+      "test": [
+        "female/Anim_Female_Skier_From_Skiing_To_Straight",
+        "male/Anim_Male_Skier_Braking",
+        "male/Anim_Male_Skier_Braking_Loop",
+        "male/Anim_Male_Skier_From_Losing_To_Idle"
+      ],
+      "entries": {"train": 193320, "val": 128880, "test": 64440},
+      "index_sha256": "6a9cdbdcdb9b9d61516b573d0e1236c7d46d33d7cceb9c63c65ba11a6d5cfde7"
+    },
+    "1": {
+      "train": [
+        "female/Anim_Female_Skier_Braking",
+        "female/Anim_Female_Skier_Braking_Loop",
+        "female/Anim_Female_Skier_Fall",
+        "female/Anim_Female_Skier_From_Skiing_To_Straight",
+        "female/Anim_Female_Skier_Losing",
+        "female/Anim_Female_Skier_Skiing",
+        "female/Anim_Female_Skier_Winning",
+        "male/Anim_Male_Skier_Braking",
+        "male/Anim_Male_Skier_Braking_Loop",
+        "male/Anim_Male_Skier_From_Losing_To_Idle",
+        "male/Anim_Male_Skier_From_Winning_To_Idle",
+        "male/Anim_Male_Skier_Skiing"
+      ],
+      "val": [
+        "female/Anim_Female_Skier_From_Idle_To_Skiing",
+        "female/Anim_Female_Skier_From_Losing_To_Idle",
+        "male/Anim_Male_Skier_From_Idle_To_Skiing",
+        "male/Anim_Male_Skier_From_Skiing_To_Straight",
+        "male/Anim_Male_Skier_Idle",
+        "male/Anim_Male_Skier_Losing",
+        "male/Anim_Male_Skier_Skiing_Straight",
+        "male/Anim_Male_Skier_Winning"
+      ],
+      "test": [
+        "female/Anim_Female_Skier_From_Winning_To_Idle",
+        "female/Anim_Female_Skier_Idle",
+        "female/Anim_Female_Skier_Skiing_Straight",
+        "male/Anim_Male_Skier_Fall"
+      ],
+      "entries": {"train": 193320, "val": 128880, "test": 64440}
+    }
+  }
+}

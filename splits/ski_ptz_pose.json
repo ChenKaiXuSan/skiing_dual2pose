@@ -1,0 +1,26 @@
+{
+  "description": "Ski-PTZ-Pose (Ski-Pose PTZ-Camera dataset): the split predefined by the dataset. Training: ten runs of skiers 0-4, two per skier. Test: the two runs of skier 5. Every run contributes the 15 pairs of its six cameras; cam1 is the left stream and cam2 the right stream. Entries are ordered by run as listed, then by camera pair.",
+  "train": [
+    {"subject": 0, "run": 103, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 0, "run": 110, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 1, "run": 115, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 1, "run": 124, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 2, "run": 202, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 2, "run": 207, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 3, "run": 214, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 3, "run": 221, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 4, "run": 302, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 4, "run": 309, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]}
+  ],
+  "test": [
+    {"subject": 5, "run": 405, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]},
+    {"subject": 5, "run": 412, "camera_pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]}
+  ],
+  "entries": {"train": 150, "test": 30},
+  "validation_skier_protocol": {
+    "description": "Control for the checkpoint-selection rule: train on skiers 0-3, select the epoch on skier 4, test on skier 5. The entries are those listed above, re-partitioned by subject.",
+    "train_subjects": [0, 1, 2, 3], "val_subjects": [4], "test_subjects": [5],
+    "entries": {"train": 120, "val": 30, "test": 30}
+  },
+  "index_sha256": "967a17ad2edfa8f56801d9a7cdd9c683dc73d0072660298ff65294445b41ba02"
+}

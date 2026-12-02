@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 
-ROOTS = {'dual2pose', 'configs', 'cross_validation', 'pegasus', 'tests', 'tools'}
+ROOTS = {'dual2pose', 'configs', 'cross_validation', 'pegasus', 'splits', 'tests', 'tools'}
 FILES = {f'unity/{subject}/Assets/Scripts/OneCameraCaptureFrame.cs' for subject in ('male', 'female')} | {'README.md', 'LICENSE', 'THIRD_PARTY.md', 'setup.py', 'setup.cfg', 'pyproject.toml', 'MANIFEST.in', 'requirements.txt', 'environment.yaml', '.gitignore', '.github/workflows/ci-testing.yml', '.github/workflows/install-pkg.yml', 'docs/reproducibility/clean_install.md', 'docs/reproducibility/data_and_runs.md', 'docs/reproducibility/release_readiness.md'}
 
 

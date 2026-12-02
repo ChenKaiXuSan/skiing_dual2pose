@@ -52,7 +52,7 @@ python -m dual2pose.train_ski_poseptz --help
 python -m dual2pose.pocket3.evaluate --help
 ```
 
-Use the supplied fixed split/index metadata; generating a different split does not reproduce the paper. Unity supports two action-disjoint folds, with the reported result using fold 0. Preserve the recorded Unity evaluation batch size (256). Active loaders reject untagged and first-frame checkpoints instead of treating them as per-frame results.
+The fixed splits of the paper are in [`splits/`](splits/README.md): the main Unity split, the avatar-disjoint Unity split, the Ski-PTZ-Pose split with its validation-skier control, and the frames used for every Ski-PTZ-Pose entry. `python tools/split_index.py expand ...` writes the index files that the loaders read, and `python tools/split_index.py check` verifies them against the recorded hashes. Generating a different split does not reproduce the paper. Unity has two sequence-level folds, with the reported results using fold 0; its partitions share no avatar-action sequence, but both avatars appear in every partition. Preserve the recorded Unity evaluation batch size (256). Active loaders reject untagged and first-frame checkpoints instead of treating them as per-frame results.
 
 Full reproduction also requires the separately preserved data contracts, external baseline revisions, final run manifests and immutable experiment archives. Request these materials together with the data and checkpoints. The bundled Pegasus recipes allow preparing the original base plan without private log manifests; they do not replace later recovery, stable MetaPose, geometry correction and unified reevaluation records. Preparing a plan never submits GPU jobs.
 
@@ -61,8 +61,10 @@ Full reproduction also requires the separately preserved data contracts, externa
 - `dual2pose/`: model, canonicalization, training, evaluation and baseline adapters.
 - `configs/`: packaged Hydra configuration and model groups.
 - `cross_validation/`: index generation and split support.
+- `splits/`: fixed split indices of the paper, without file paths.
 - `pegasus/`: NQSV orchestration, verified receipts and versioned base recipes.
 - `tests/`: CPU regression and distribution tests.
+- `tools/split_index.py`: expands `splits/` into the index files read by the loaders.
 - `tools/export_source.py`: allowlisted, history-free core source exporter.
 
 Manuscripts, supporting documentation, the Unity projects and the SAM 3D Body front end are maintained separately and are not part of this repository. Of the Unity projects, only the capture script written for this work is included (`unity/*/Assets/Scripts/OneCameraCaptureFrame.cs`).

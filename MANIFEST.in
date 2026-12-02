@@ -1,5 +1,6 @@
 include README.md LICENSE requirements.txt pyproject.toml
 recursive-include configs *.yaml
+recursive-include splits *.json *.md
 recursive-include pegasus/runtime/manifests *.json
 recursive-include pegasus/runtime requirements-*.txt *.sh
 global-exclude __pycache__ *.py[cod]
