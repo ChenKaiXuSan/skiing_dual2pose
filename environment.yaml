@@ -1,0 +1,9 @@
+name: canonfuse3d
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+    - -r requirements.txt
+    - -r tests/requirements.txt
