@@ -21,7 +21,7 @@ def check_ranges(total,spans):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','shard','merge']);p.add_argument('--output',type=Path,required=True);p.add_argument('--prepared',type=Path);p.add_argument('--cache',type=Path);p.add_argument('--dataset-root',type=Path);p.add_argument('--stride-repo',type=Path);p.add_argument('--checkpoint',type=Path);p.add_argument('--start',type=int);p.add_argument('--end',type=int);p.add_argument('--shards-root',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','shard','merge']);p.add_argument('--output',type=Path,required=True);p.add_argument('--prepared',type=Path);p.add_argument('--cache',type=Path);p.add_argument('--dataset-root',type=Path);p.add_argument('--stride-repo',type=Path);p.add_argument('--checkpoint',type=Path);p.add_argument('--start',type=int);p.add_argument('--end',type=int);p.add_argument('--shards-root',type=Path);p.add_argument('--seed',type=int,default=42,help='Seed of the per-window test-time adaptation; recorded in each shard and checked at merge');a=p.parse_args()
     import numpy as np
     import torch
     from dual2pose.experiments.run_stride_external import prepare_inputs,evaluate_predictions
@@ -40,7 +40,8 @@ def main():
     inputs=np.load(prepared/'inputs17.npy',mmap_mode='r');provenance=json.loads((prepared/'input_provenance.json').read_text());n=len(inputs)
     if a.action=='shard':
         if a.start is None or a.end is None or not 0<=a.start<a.end<=n:raise ValueError('Invalid shard range')
-        adapter,info=load_official_stride(a.stride_repo,a.checkpoint,'cuda:0')
+        adapter,info=load_official_stride(a.stride_repo,a.checkpoint,'cuda:0',seed=a.seed)
+        info['seed']=a.seed
         info['source_commit']=subprocess.check_output(['git','-C',str(a.stride_repo),'rev-parse','HEAD'],text=True).strip()
         if subprocess.check_output(['git','-C',str(a.stride_repo),'status','--porcelain'],text=True).strip():raise ValueError('Official source is modified')
         pred=np.lib.format.open_memmap(out/'predictions_common13.npy',mode='w+',dtype=np.float32,shape=(a.end-a.start,30,13,3));pred[:]=np.nan;began=time.time()

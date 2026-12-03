@@ -42,7 +42,7 @@ class StrideMappingTests(unittest.TestCase):
 
 
 class StrideResetTests(unittest.TestCase):
-    def make_adapter(self):
+    def make_adapter(self, seed=42):
         model = torch.nn.Linear(3, 3)
         with torch.no_grad():
             model.weight.copy_(torch.eye(3)*.4);model.bias.fill_(.1)
@@ -53,7 +53,14 @@ class StrideResetTests(unittest.TestCase):
         config = SimpleNamespace(epochs=3, learning_rate=.01, weight_decay=.01,
                                  lr_decay=.99, lambda_3d_pos=1.,lambda_scale=.5,
                                  lambda_3d_velocity=20.,lambda_lv=200., flip=False)
-        return IndependentStride(model, losses, lambda x:x.clone(), config, seed=42)
+        return IndependentStride(model, losses, lambda x:x.clone(), config, seed=seed)
+
+    def test_seed_is_reported_and_fixes_the_adaptation(self):
+        data = torch.randn(1,30,17,3, generator=torch.Generator().manual_seed(7))
+        first, report = self.make_adapter(seed=3).refine(data)
+        again, _ = self.make_adapter(seed=3).refine(data)
+        self.assertEqual(report['seed'], 3)
+        torch.testing.assert_close(first, again, rtol=0, atol=0)
 
     def test_unrelated_window_cannot_change_repeated_window_output(self):
         adapter = self.make_adapter()

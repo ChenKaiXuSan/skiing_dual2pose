@@ -20,6 +20,8 @@ from dual2pose.split_counts import accepted_counts
 
 # 150 x 30 frames once detector outputs are paired by frame id; 145 x 30 in the earlier cache.
 SKI_TRAIN_FRAMES = tuple(30 * count for count in accepted_counts('ski', 'train'))
+# 42 is the seed of the original single run; 0-4 are the five revision seeds.
+SEEDS = (0, 1, 2, 3, 4, 42)
 
 
 def require_exportable(report):
@@ -167,7 +169,7 @@ def verified_fit(path):
         if sha256(path/name)!=report[key]: raise ValueError('Training artifact changed: '+name)
     config=json.loads((path/'config.json').read_text())
     if (config['epochs']!=300 or config['pilot'] or config['max_frames'] is not None
-            or config['seed']!=42 or config['batch_size']!=128 or config['policy']!=POLICY
+            or config['seed'] not in SEEDS or config['batch_size']!=128 or config['policy']!=POLICY
             or not config['identity_stage_initialization'] or report['test_data_opened'] is not False):
         raise ValueError('Training config is incompatible with the declared protocol')
     covered=np.load(path/'training_frame_indices.npy')
@@ -240,7 +242,7 @@ def parser():
     t=sub.add_parser('train')
     for key in ('train-dir','output-dir','metapose-repo'):t.add_argument('--'+key,type=Path,required=True)
     t.add_argument('--epochs',type=int,default=300);t.add_argument('--batch-size',type=int,default=128)
-    t.add_argument('--seed',type=int,default=42);t.add_argument('--learning-rate',type=float,default=1e-5)
+    t.add_argument('--seed',type=int,default=42,choices=SEEDS);t.add_argument('--learning-rate',type=float,default=1e-5)
     t.add_argument('--gradient-clip-norm',type=float,default=1.)
     t.add_argument('--pilot',action='store_true');t.add_argument('--max-frames',type=int)
     t.add_argument('--require-gpu',action='store_true')

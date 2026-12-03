@@ -70,3 +70,13 @@ def test_validation_manifest_is_sealed(tmp_path):
     verify_input_manifests(cfg)
     (va/'manifest.json').write_text('{"changed":true}')
     with pytest.raises(ValueError):verify_input_manifests(cfg)
+
+
+def test_revision_seeds_accepted_and_undeclared_seeds_rejected():
+    for seed in (0,1,2,3,4,42):
+        c,r,h=fixture();c['seed']=seed
+        validate_records(c,r,h)
+        validate_request(pilot=True,epochs=3,max_frames=32768,val_dir=None,pilot_run=None,seed=seed)
+    c,r,h=fixture();c['seed']=7
+    with pytest.raises(ValueError):validate_records(c,r,h)
+    with pytest.raises(ValueError):validate_request(pilot=True,epochs=3,max_frames=32768,val_dir=None,pilot_run=None,seed=7)

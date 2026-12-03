@@ -96,6 +96,17 @@ class SavedFitVerificationTests(unittest.TestCase):
         self.write('training_report.json',report)
         with self.assertRaises(ValueError):self.runner.verified_fit(self.root)
 
+    def set_seed(self,seed):
+        cfg=self.json.loads((self.root/'config.json').read_text());cfg['seed']=seed;self.write('config.json',cfg)
+        report=self.json.loads((self.root/'training_report.json').read_text())
+        report['config_sha256']=self.sha(self.root/'config.json');self.write('training_report.json',report)
+
+    def test_revision_seeds_pass_and_undeclared_seed_fails(self):
+        for seed in (0,1,2,3,4,42):
+            self.set_seed(seed);self.runner.verified_fit(self.root)
+        self.set_seed(7)
+        with self.assertRaises(ValueError):self.runner.verified_fit(self.root)
+
     def test_complete_artifacts_pass_and_missing_checkpoint_fails(self):
         self.runner.verified_fit(self.root)
         (self.root/'stage_2.weights.h5').unlink()

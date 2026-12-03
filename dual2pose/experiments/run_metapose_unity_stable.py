@@ -20,9 +20,12 @@ TRAIN_FRAMES=5799600
 VAL_FRAMES=3866400
 TEST_FRAMES=1933200
 PILOT_FRAMES=32768
+# 42 is the seed of the original single run; 0-4 are the five revision seeds.
+SEEDS=(0,1,2,3,4,42)
 
 
-def validate_request(*,pilot,epochs,max_frames,val_dir,pilot_run):
+def validate_request(*,pilot,epochs,max_frames,val_dir,pilot_run,seed=42):
+    if seed not in SEEDS:raise ValueError(f'Seed must be one of {SEEDS}')
     if pilot:
         if val_dir is not None or pilot_run is not None or epochs!=3 or max_frames!=PILOT_FRAMES:
             raise ValueError('Pilot requires only train,32768 frames,3 epochs, no validation or prior fit')
@@ -33,7 +36,8 @@ def validate_request(*,pilot,epochs,max_frames,val_dir,pilot_run):
 def validate_records(config,report,history,allow_pilot=False):
     pilot=config['pilot'];epochs=3 if pilot else 10;frames=PILOT_FRAMES if pilot else TRAIN_FRAMES
     if pilot and not allow_pilot:raise ValueError('Pilot cannot be exported')
-    fixed=dict(epochs=epochs,stages=3,batch_size=1024,seed=42,learning_rate=1e-5,
+    if config.get('seed') not in SEEDS:raise ValueError('Seed outside the declared set')
+    fixed=dict(epochs=epochs,stages=3,batch_size=1024,learning_rate=1e-5,
                gradient_clip_norm=1.,identity_stage_initialization=True,deterministic_ops=True,tf32_disabled=True,
                policy=POLICY,max_frames=PILOT_FRAMES if pilot else None)
     if any(config.get(k)!=v for k,v in fixed.items()):raise ValueError('Changed stability recipe')
@@ -132,7 +136,7 @@ def validate_loss(model,data,x,u,batch=1024,progress=None):
 
 
 def train(args):
-    validate_request(pilot=args.pilot,epochs=args.epochs,max_frames=args.max_frames,val_dir=args.val_dir,pilot_run=args.pilot_run)
+    validate_request(pilot=args.pilot,epochs=args.epochs,max_frames=args.max_frames,val_dir=args.val_dir,pilot_run=args.pilot_run,seed=args.seed)
     output=args.output_dir.resolve()
     if output.exists():raise FileExistsError('Refusing to overwrite '+str(output))
     check_source(args.metapose_repo)
@@ -140,6 +144,7 @@ def train(args):
     if not args.pilot:
         pilot_cfg,pilot_report=verify_fit(args.pilot_run,allow_pilot=True)
         if not pilot_cfg['pilot']:raise ValueError('Expected pilot prerequisite')
+        if pilot_cfg['seed']!=args.seed:raise ValueError('Pilot used a different seed')
     data=load_split(args.train_dir,'train')
     if data['manifest']['dataset']!='unity' or len(data['xyz'])!=TRAIN_FRAMES:raise ValueError('Wrong full Unity train split')
     if pilot_report and pilot_cfg['training_manifest_sha256']!=data['manifest_hash']:raise ValueError('Pilot trained different data')
@@ -149,7 +154,7 @@ def train(args):
         if time.monotonic()-last[0]>30:print(json.dumps(v),flush=True);last[0]=time.monotonic()
     try:
         cfg={k:str(v.resolve()) if isinstance(v,Path) else v for k,v in vars(args).items()}
-        cfg.update(stages=3,batch_size=1024,seed=42,learning_rate=1e-5,gradient_clip_norm=1.,
+        cfg.update(stages=3,batch_size=1024,seed=args.seed,learning_rate=1e-5,gradient_clip_norm=1.,
                    identity_stage_initialization=True,deterministic_ops=True,tf32_disabled=True,policy=POLICY,
                    training_manifest_sha256=data['manifest_hash'],code_sha256=code_hashes(),source_commit=SOURCE_COMMIT,
                    method='MetaPose adapted; identity initialization, clipped deterministic training, S1 depth-consistency guard',
@@ -160,11 +165,11 @@ def train(args):
         if args.require_gpu and not model.tf.config.list_physical_devices('GPU'):raise RuntimeError('GPU required')
         write_json(output/'environment.json',dict(tensorflow=model.tf.__version__,deterministic_ops=True,tf32_enabled=model.tf.config.experimental.tensor_float_32_execution_enabled(),
                    devices=[str(x) for x in model.tf.config.list_physical_devices()],cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES')))
-        rng=np.random.default_rng(42);fit_ids=rng.choice(TRAIN_FRAMES,200000,replace=False)
-        u=fit_point_uncertainty(data['uv'][fit_ids]-data['labels2d'][fit_ids]);u.update(training_manifest_sha256=data['manifest_hash'],seed=42,fit_indices_sha256=__import__('hashlib').sha256(fit_ids.tobytes()).hexdigest())
+        rng=np.random.default_rng(args.seed);fit_ids=rng.choice(TRAIN_FRAMES,200000,replace=False)
+        u=fit_point_uncertainty(data['uv'][fit_ids]-data['labels2d'][fit_ids]);u.update(training_manifest_sha256=data['manifest_hash'],seed=args.seed,fit_indices_sha256=__import__('hashlib').sha256(fit_ids.tobytes()).hexdigest())
         write_json(output/'uncertainty.json',u)
         if args.pilot:
-            ids=np.sort(np.random.default_rng(42).choice(TRAIN_FRAMES,PILOT_FRAMES,replace=False));np.save(output/'training_frame_indices.npy',ids)
+            ids=np.sort(np.random.default_rng(args.seed).choice(TRAIN_FRAMES,PILOT_FRAMES,replace=False));np.save(output/'training_frame_indices.npy',ids)
             data={k:np.array(data[k][ids]) for k in ['xyz','uv','labels2d']}
         x=initialize(model,data,output,'train',progress)
         initial_loss,initial_quality=health(model,data,x,u,initial=True,progress=progress)
@@ -247,7 +252,7 @@ def export(args):
         native_test_manifest_sha256=data['manifest']['native_manifest_sha256'],
         predictions={n+'_raw_left.npy':sha256(output/(n+'_raw_left.npy')) for n in arrays},
         train_run=str(args.train_run.resolve()),training_report_sha256=sha256(args.train_run/'training_report.json'),
-        training_quality_passed=True,selected_stages=fit['selected_stages'],seed=42,inference_seconds=time.monotonic()-started,
+        training_quality_passed=True,selected_stages=fit['selected_stages'],seed=cfg['seed'],inference_seconds=time.monotonic()-started,
         method=cfg['method'],protocol='common13_direct_per_frame_v1'))
 
 
@@ -258,6 +263,7 @@ def parser():
     for k in ['val-dir','pilot-run']:t.add_argument('--'+k,type=Path)
     t.add_argument('--pilot',action='store_true');t.add_argument('--epochs',type=int,default=10)
     t.add_argument('--max-frames',type=int);t.add_argument('--require-gpu',action='store_true')
+    t.add_argument('--seed',type=int,default=42,help=f'Training seed, one of {SEEDS}')
     e=sub.add_parser('export')
     for k in ['train-run','test-dir','output-dir']:e.add_argument('--'+k,type=Path,required=True)
     return p

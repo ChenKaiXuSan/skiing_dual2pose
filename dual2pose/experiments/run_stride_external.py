@@ -154,6 +154,8 @@ def main():
     parser.add_argument('--device',default='cuda:1')
     parser.add_argument('--limit',type=int,default=0)
     parser.add_argument('--workers',type=int,default=4)
+    parser.add_argument('--seed',type=int,default=42,
+                        help='Seed of the per-window test-time adaptation (random flips, drop path)')
     parser.add_argument('--max-seconds',type=float,default=86400,
                         help='Hard wall-clock budget for this full run (default 24 hours)')
     args=parser.parse_args()
@@ -161,7 +163,7 @@ def main():
         parser.error('Positive wall-clock budget and worker count required')
     args.output_dir.mkdir(parents=True,exist_ok=False)
     start=time.time();report=dict(**protocol_metadata(),status='preparing',publication_eligible=False,command=sys.argv,
-        method='Avg. + STRIDE (adapted; MHR17; 30-frame TTT)',start_unix=start,
+        method='Avg. + STRIDE (adapted; MHR17; 30-frame TTT)',seed=args.seed,start_unix=start,
         code_sha256={str(p):sha256(p) for p in (Path(__file__),Path(__file__).parents[1]/'eval/stride_external.py')})
     report_path=args.output_dir/'report.json'
     write_json(report_path,report)
@@ -171,7 +173,8 @@ def main():
         np.save(args.output_dir/'inputs17.npy',average)
         report['input_sha256']=sha256(args.output_dir/'inputs17.npy')
         write_json(args.output_dir/'input_provenance.json',provenance)
-        adapter,model_info=load_official_stride(args.stride_repo,args.checkpoint,args.device)
+        adapter,model_info=load_official_stride(args.stride_repo,args.checkpoint,args.device,seed=args.seed)
+        model_info['seed']=args.seed
         if torch.device(args.device).type == 'cuda':
             torch.cuda.reset_peak_memory_stats(args.device)
             report['gpu_name']=torch.cuda.get_device_name(args.device)
