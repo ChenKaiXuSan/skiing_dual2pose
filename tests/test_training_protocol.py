@@ -140,7 +140,7 @@ class CanonicalizeModeTest(unittest.TestCase):
         self.assertFalse(transform["degenerate"].any())
 
     def test_first_frame_construction_is_unchanged(self):
-        """The archived manuscript axes stay normalised but not orthogonalised."""
+        """The first-frame axes stay normalised but not orthogonalised."""
         poses = self._tilted(batch=1, frames=1)
         canon, transform = canonicalize_pose_torch(poses, mode="first_frame")
         R = transform["R"]
@@ -289,7 +289,7 @@ class CheckpointProtocolTest(unittest.TestCase):
     def test_first_frame_checkpoints_are_rejected(self):
         model = _trainer()
         with self.assertRaises(ValueError):
-            model.on_load_checkpoint({"state_dict": model.state_dict()})  # archived manuscript checkpoint
+            model.on_load_checkpoint({"state_dict": model.state_dict()})  # first-frame checkpoint without canonical_mode
         with self.assertRaisesRegex(ValueError, "legacy.ckpt"):
             CrossViewFusionTrainer.check_checkpoint_protocol({"canonical_mode": "first_frame"}, source="legacy.ckpt")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calibrated 2D geometry references for the IVC main-baseline extension.
+"""Calibrated 2D geometry references for the main baseline comparison.
 
 The DLT implementation is derived from ``camera_projection_matrix``,
 ``triangulate_point``, ``project_points`` and

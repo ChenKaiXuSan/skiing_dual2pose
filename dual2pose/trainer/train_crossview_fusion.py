@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 # target are expressed in the per-frame body frame (every frame centred at its
 # own pelvis and rotated into its own hip/neck frame), and the model is trained
 # with an L1 loss against the ground-truth pose in that frame.  Checkpoints
-# record the mode so that weights from the manuscript's batch-referenced
+# record the mode so that weights from the earlier batch-referenced
 # first-frame protocol are rejected instead of being fed a representation they
 # were never trained on.
 CANONICAL_MODE = "per_frame"
@@ -160,7 +160,7 @@ class CrossViewFusionTrainer(LightningModule):
     ) -> None:
         """Raise unless ``checkpoint`` was written by this per-frame training protocol.
 
-        Checkpoints of the manuscript's batch-referenced first-frame protocol
+        Checkpoints of the earlier batch-referenced first-frame protocol
         carry no ``canonical_mode`` entry; their weights expect a different
         input representation and can be neither evaluated nor fine-tuned here.
         """

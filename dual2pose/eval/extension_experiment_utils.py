@@ -1,4 +1,4 @@
-"""Pure helpers shared by the IVC extension experiment entry points."""
+"""Pure helpers shared by the extension experiment entry points."""
 
 from __future__ import annotations
 

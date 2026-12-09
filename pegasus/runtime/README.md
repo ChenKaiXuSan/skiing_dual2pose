@@ -12,7 +12,7 @@ Project account: **HP260146**. Queue: **gen_S** (confirmed by the user). Do not 
     ├── runs/                                    # new run outputs only
     ├── setup/                                   # install, scheduler and verification logs
     ├── cache/
-    └── archives/{packages,reports,full}/          # migrated audit material; aliases: CanonFuse3D_IEEEAccess/migration_*
+    └── archives/{packages,reports,full}/          # migrated audit material
 ```
 
 Source `pegasus/runtime/env.sh` before running commands. PyTorch 2.11.0+cu126 and TensorFlow 2.15.1 live in separate Python 3.11 virtual environments. `install.sh torch` and `install.sh metapose` install pinned direct dependencies; resolved versions are saved under runtime/setup. The interpreter comes from the existing Python 3.11 installation and does not modify that environment. OpenCV has one headless 4.x installation, rather than conflicting 4.x/5.x packages.
@@ -27,6 +27,6 @@ The job creates a unique runtime/runs directory and refuses an existing output p
 
 Fresh production commands must also set explicit new output directories. Preserve archived manifests and their original path/hash provenance; do not restart old workstation-specific workflow state files. Pocket3 supports `DUAL2POSE_POCKET3_ROOT` or `--dataset-root`. Hydra datasets use the Unity/Ski variables in env.sh and map archived index paths without modifying the index JSON.
 
-Do not edit or regenerate manuscript files as part of runtime setup. Do not overwrite historical results. Old migration archives and conflict copies remain available; inspect the migration conflict report before choosing a newer paper version.
+Do not edit or regenerate manuscript files as part of runtime setup. Do not overwrite historical results.
 
-Full inventory and the prepared multi-node DAG are documented in `docs/pegasus_full_chain_20261030.md`. `chain.py prepare` never submits jobs; independent ready jobs may later be submitted to separate gen_S nodes. Archived input paths are relocated at read time without rewriting their manifests.
+`chain.py prepare` never submits jobs; independent ready jobs may later be submitted to separate gen_S nodes. Archived input paths are relocated at read time without rewriting their manifests.

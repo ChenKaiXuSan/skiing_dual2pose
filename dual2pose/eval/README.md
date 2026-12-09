@@ -1,12 +1,12 @@
 # dual2pose.eval
 
 Evaluation code. Active CanonFuse3D evaluation uses the fixed per-frame body
-frame (see `dual2pose/trainer/train_crossview_fusion.py`). Archived baseline
-and native-output analysis explicitly opt into the manuscript's batch-referenced
+frame (see `dual2pose/trainer/train_crossview_fusion.py`). The baseline and
+native-output analyses that need it explicitly opt into the batch-referenced
 first-frame construction (`canonicalize_pose_torch(mode="first_frame")`);
-the shared function now defaults to `per_frame`. The manuscript runs that
-train models (`dual2pose/experiments/run_main_baselines.py`,
-`run_gate_ablation.py`) are not the training protocol of this repository.
+the shared function defaults to `per_frame`. The baseline training runners
+(`dual2pose/experiments/run_main_baselines.py`, `run_gate_ablation.py`) are
+separate from the training protocol of the proposed model.
 
 ## Protocol evaluation
 
@@ -34,13 +34,12 @@ Do not canonicalize or fit a transform to the output for the primary score.
 Validation and checkpoint selection follow this contract. Aligned/recanonicalized
 scores and explicitly requested `all15` front-end scores are auxiliary.
 
-## Extension evaluation and archived analyses
+## Extension evaluation and baseline analyses
 
 The extension evaluator entry points using the current trainer (masking, view
 angle, sampling rate, temporal offset, image occlusion and front-end comparison)
-also report common-13 primary scores. Their saved manuscript results are historical
-and have not been regenerated. The explicitly archived baseline/native-output
-analyses retain their own first-frame protocol.
+also report common-13 primary scores. The baseline/native-output analyses that
+opt into the first-frame construction keep it.
 
 | Group | Modules |
 |---|---|

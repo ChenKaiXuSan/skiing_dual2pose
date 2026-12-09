@@ -1,4 +1,4 @@
-"""Shared publication style for IVC experiment figures."""
+"""Shared publication style for experiment figures."""
 
 from __future__ import annotations
 

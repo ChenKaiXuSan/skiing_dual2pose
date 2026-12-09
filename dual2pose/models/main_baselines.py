@@ -1,4 +1,4 @@
-"""Pose-only reference baselines for the main IVC comparison.
+"""Pose-only reference baselines for the main comparison.
 
 Every public method consumes independently canonicalized left/right poses with
 shape ``(B, T, J, 3)``.  These baselines intentionally accept no target pose,

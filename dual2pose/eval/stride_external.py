@@ -1,7 +1,7 @@
 """STRIDE adaptation with native MHR joints and independent-window TTT.
 
 This is not the official mesh-regressor demo. The protocol differences are
-predeclared in docs/superpowers/plans/2026-09-10-ivc-external-baselines.md.
+described in the implementation details of the manuscript's supplementary material.
 No ground truth or calibrated camera parameters are accepted here.
 """
 from __future__ import annotations

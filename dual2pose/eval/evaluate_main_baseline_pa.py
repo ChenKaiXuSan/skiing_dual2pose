@@ -1,4 +1,4 @@
-"""Re-evaluate selected IVC main-table models with PA-MPJPE; never retrain."""
+"""Re-evaluate selected main-comparison models with PA-MPJPE; never retrain."""
 from __future__ import annotations
 import argparse
 import copy

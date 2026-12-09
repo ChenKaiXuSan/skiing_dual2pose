@@ -37,10 +37,10 @@ reuse the rotation of the previous valid frame of the same sequence (the next
 valid one for leading frames, the identity if the whole sequence is
 degenerate) and are flagged in ``transform["degenerate"]``.
 
-``mode="first_frame"`` (explicit opt-in only) is the archived
-manuscript construction: one reference frame per batch, axes normalised but
-not orthogonalised.  It is kept unchanged for the archived baseline and
-native-output analyses and is not a training option.
+``mode="first_frame"`` (explicit opt-in only) is the earlier batch-referenced
+construction: one reference frame per batch, axes normalised but not
+orthogonalised.  It is kept unchanged for the baseline and native-output
+analyses that use it and is not a training option.
 """
 
 import torch
@@ -120,7 +120,7 @@ def canonicalize_pose_torch(
 
     x: (J, 3) or (T, J, 3) or (B, T, J, 3)
     mode:
-        "first_frame": archived manuscript construction.  One reference, the
+        "first_frame": earlier batch-referenced construction.  One reference, the
             pelvis and (non-orthogonalised) body axes of the first frame of
             the flattened input, shared by every frame.  With a (B, T, J, 3)
             batch that is the first frame of the FIRST sequence, so the result
@@ -174,7 +174,7 @@ def canonicalize_pose_torch(
     use_face = enforce_face_z_positive and left_eye is not None and right_eye is not None
 
     if mode == "first_frame":
-        # Archived manuscript construction, unchanged: normalised, not orthogonalised.
+        # Earlier batch-referenced construction, unchanged: normalised, not orthogonalised.
         x_axis = _normalize_torch(hip, eps)
         y_axis = _normalize_torch(spine, eps)
         z_axis = _normalize_torch(torch.linalg.cross(x_axis, y_axis), eps)

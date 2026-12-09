@@ -130,8 +130,7 @@ logs/
 ckpt/
 .claude/worktrees/
 
-# Manuscripts and author photos are preserved in the migrated workspace,
-# separately from the code branch and GitHub commits.
+# Manuscripts and author photos are kept outside this repository.
 paper/
 # Keep documentation locally without tracking it in the code repository.
 /docs/

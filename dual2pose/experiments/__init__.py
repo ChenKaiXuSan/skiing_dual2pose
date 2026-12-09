@@ -1,1 +1,1 @@
-"""Reproducible experiment orchestration for the IVC extension."""
+"""Reproducible experiment orchestration."""

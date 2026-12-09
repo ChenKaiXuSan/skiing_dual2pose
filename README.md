@@ -30,7 +30,7 @@ python -m pytest -q
 python -m build
 ```
 
-The wheel and source distribution include the Hydra YAML and model configuration groups. Optional raw-image frontends and the TensorFlow MetaPose environment are installed separately. Some legacy manuscript integration tests depend on separately archived paper files; the public checkout does not include those files.
+The wheel and source distribution include the Hydra YAML and model configuration groups. Optional raw-image frontends and the TensorFlow MetaPose environment are installed separately.
 
 ## Data and training
 

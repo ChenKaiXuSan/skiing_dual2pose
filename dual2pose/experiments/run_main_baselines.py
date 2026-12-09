@@ -1,4 +1,4 @@
-"""Recompute IVC main baselines without changing archived experiments."""
+"""Recompute the main baselines without changing earlier experiment outputs."""
 from __future__ import annotations
 import argparse
 import json

@@ -1,4 +1,4 @@
-"""Render expanded IVC Tables 2/3 only from complete measured results."""
+"""Render the main baseline tables only from complete measured results."""
 from __future__ import annotations
 import argparse
 import csv

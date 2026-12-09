@@ -1,4 +1,4 @@
-"""Train and evaluate calibrated DLT baselines for the IVC main tables.
+"""Train and evaluate calibrated DLT baselines for the main comparison.
 
 The runner consumes immutable raw-pose and calibrated-world geometry exports.
 Geometry and target are independently body-canonicalized per frame on their
