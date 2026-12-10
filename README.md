@@ -34,7 +34,7 @@ The wheel and source distribution include the Hydra YAML and model configuration
 
 ## Data and training
 
-The code consumes prepared 3D pose streams; it does not include private datasets or gated model weights. The author has confirmed that the Unity dataset, selected checkpoints, derived laboratory poses/reference/synchronization information and evaluation outputs are available upon reasonable request. Raw author-collected videos are not shared; a description of the recording setup is available on request. Contact: chenkaixusan@gmail.com.
+The code consumes prepared 3D pose streams; it does not include private datasets or gated model weights. The author has confirmed that the Unity dataset, selected checkpoints, derived laboratory poses/reference/synchronization information and evaluation outputs are available upon reasonable request. The 3D pose streams estimated from the author-collected recordings, the videos of the laboratory and author-collected recordings with faces pixelated, and a description of the recording setup are available on request; unpixelated videos are not shared. Contact: chenkaixusan@gmail.com.
 
 Set the dataset roots before running:
 
